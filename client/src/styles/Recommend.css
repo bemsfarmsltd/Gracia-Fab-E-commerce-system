@@ -1218,3 +1218,14 @@
     align-items: flex-start;
   }
 }
+
+/* The "Personalized · Expert advice · Perfect matches · Trusted quality"
+   banner shows on desktops and laptops only (owner's call, 30 Nov).
+   Hidden when the screen is 1024px or narrower (every phone, and iPads and
+   Android tablets in portrait), or when the main input is touch (tablets in
+   landscape, which can be as wide as a 1366px laptop). */
+@media (max-width: 1024px), (hover: none), (pointer: coarse) {
+  .advisor-value-strip {
+    display: none !important;
+  }
+}

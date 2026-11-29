@@ -35,7 +35,6 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
-| Claude (gracia-fab) | Shop list-view bug; home hero single "Get Started"; advisor trust banner desktop-only; profile tabs as left sidebar | client/src/pages/Products.jsx, Home.jsx, Recommend.jsx, Dashboard.jsx (+css) | 30 Nov |
 
 ## Open questions
 

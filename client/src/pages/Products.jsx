@@ -986,7 +986,9 @@ function Products({ onCartOpen }) {
             </div>
           ) : viewMode === "grid" ? (
             /* ── GRID MODE (4-Column Layout) ── */
-            <div className="glow-products-grid">
+            // key: grid and list are separate elements, so switching views
+            // builds fresh cards rather than reusing the other view's.
+            <div key="grid" className="glow-products-grid">
               {paginatedProducts.map((product) => {
                 const outOfStock = isOutOfStock(product);
                 const discount = product.originalPrice && product.originalPrice > product.price
@@ -1095,7 +1097,7 @@ function Products({ onCartOpen }) {
             </div>
           ) : (
             /* ── LIST MODE (Horizontal Detailed Rows) ── */
-            <div className="glow-products-list">
+            <div key="list" className="glow-products-list">
               {paginatedProducts.map((product) => {
                 const outOfStock = isOutOfStock(product);
 

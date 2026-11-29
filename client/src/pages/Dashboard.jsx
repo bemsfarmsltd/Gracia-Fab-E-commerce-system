@@ -976,45 +976,43 @@ function Dashboard({ onCartOpen }) {
       {/* Main Account Shell */}
       <div className="account-shell">
         {/* Left Navigation Sidebar */}
-        <aside className="account-sidebar">
+        {/* Always a left sidebar, never a sideways-scrolling strip: full
+            labels on computers and tablets, a slim icon rail on phones
+            (styles/Dashboard.css). */}
+        <aside className="account-sidebar" aria-label="Account sections">
           <button
             type="button"
             onClick={handleBack}
             className="account-nav-back-link"
             title="Return to previous page"
+            aria-label="Continue shopping"
           >
-            ← Continue Shopping
+            <span className="nav-icon" aria-hidden="true">←</span>
+            <span className="nav-label">Continue Shopping</span>
+            <span className="nav-label-short" aria-hidden="true">Shop</span>
           </button>
-          <button
-            className={`account-nav-item ${activeTab === "orders" ? "active" : ""}`}
-            onClick={() => setActiveTab("orders")}
-          >
-            Orders
-          </button>
-          <button
-            className={`account-nav-item ${activeTab === "beauty-profile" ? "active" : ""}`}
-            onClick={() => setActiveTab("beauty-profile")}
-          >
-            👑 My Beauty Profile <span className="nav-ai-pill">✦ AI</span>
-          </button>
-          <button
-            className={`account-nav-item ${activeTab === "rewards" ? "active" : ""}`}
-            onClick={() => setActiveTab("rewards")}
-          >
-            ✨ Streak Rewards
-          </button>
-          <button
-            className={`account-nav-item ${activeTab === "profile" ? "active" : ""}`}
-            onClick={() => setActiveTab("profile")}
-          >
-            Profile
-          </button>
-          <button
-            className={`account-nav-item ${activeTab === "security" ? "active" : ""}`}
-            onClick={() => setActiveTab("security")}
-          >
-            🔒 Security
-          </button>
+          {[
+            { id: "orders", icon: "📦", label: "Orders", short: "Orders" },
+            { id: "beauty-profile", icon: "👑", label: "My Beauty Profile", short: "Beauty", ai: true },
+            { id: "rewards", icon: "✨", label: "Streak Rewards", short: "Rewards" },
+            { id: "profile", icon: "👤", label: "Profile", short: "Profile" },
+            { id: "security", icon: "🔒", label: "Security", short: "Security" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`account-nav-item ${activeTab === t.id ? "active" : ""}`}
+              onClick={() => setActiveTab(t.id)}
+              aria-current={activeTab === t.id ? "page" : undefined}
+              // The full name for screen readers on phones, where only the short label shows.
+              aria-label={t.label}
+            >
+              <span className="nav-icon" aria-hidden="true">{t.icon}</span>
+              <span className="nav-label">{t.label}</span>
+              <span className="nav-label-short" aria-hidden="true">{t.short}</span>
+              {t.ai && <span className="nav-ai-pill">✦ AI</span>}
+            </button>
+          ))}
         </aside>
 
         {/* Right Content Area */}

@@ -58,9 +58,10 @@ describe("Home page", () => {
   it("keeps the hero and its actions", () => {
     renderHome();
     expect(screen.getByRole("heading", { name: /beauty, matched to you/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /shop the collection/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /consult ai advisor/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /live undertone scan/i })).toBeInTheDocument();
+    // One button in the hero: Get Started, to the Beauty Advisor.
+    expect(screen.getByRole("link", { name: /get started/i })).toHaveAttribute("href", "/recommend");
+    expect(screen.queryByRole("link", { name: /shop the collection/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /live undertone scan/i })).toBeNull();
   });
 
   it("shows real products from the catalogue in New in Store, in stock first", async () => {

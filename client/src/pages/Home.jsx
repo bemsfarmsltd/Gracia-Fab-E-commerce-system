@@ -177,31 +177,18 @@ function Home({ onCartOpen }) {
           <p className="ysl-hero-tagline">
             AI-powered skincare, haircare, wigs &amp; bridal beauty for Nigerian skin, hair and climate.
           </p>
+          {/* One clear next step (owner's call, 30 Nov): the Beauty Advisor.
+              The shop is in the menu; the undertone scan is further down. */}
           <div className="ysl-hero-actions">
-            <div className="ysl-hero-buttons-pair">
-              <Link to="/recommend" className="ysl-hero-btn ysl-hero-btn-advisor">
-                <span className="ysl-hero-btn-sparkles" aria-hidden="true">
-                  <span className="sparkle s1">✦</span>
-                  <span className="sparkle s2">✧</span>
-                  <span className="sparkle s3">✦</span>
-                  <span className="sparkle s4">✧</span>
-                </span>
-                ✦ Consult AI Advisor <span className="btn-arrow">→</span>
-              </Link>
-              <Link to="/products" className="ysl-hero-btn ysl-hero-btn-shop ysl-hero-btn-primary">
-                Shop The Collection
-              </Link>
-            </div>
-            <button
-              type="button"
-              className="ysl-hero-pill-scan"
-              onClick={() => setCameraModalOpen(true)}
-              aria-label="Live Undertone Scan"
-            >
-              <span className="pill-scan-camera" aria-hidden="true">📸</span>
-              <span className="pill-scan-text">Live Undertone Scan · Melanin Match ✦</span>
-              <span className="pill-scan-sparkle" aria-hidden="true">✨</span>
-            </button>
+            <Link to="/recommend" className="ysl-hero-btn ysl-hero-btn-advisor ysl-hero-btn-start">
+              <span className="ysl-hero-btn-sparkles" aria-hidden="true">
+                <span className="sparkle s1">✦</span>
+                <span className="sparkle s2">✧</span>
+                <span className="sparkle s3">✦</span>
+                <span className="sparkle s4">✧</span>
+              </span>
+              Get Started <span className="btn-arrow">→</span>
+            </Link>
           </div>
         </div>
       </section>

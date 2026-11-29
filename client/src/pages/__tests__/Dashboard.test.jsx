@@ -225,7 +225,7 @@ describe("Dashboard Page - My Beauty Profile Hub", () => {
     expect(screen.getByText("Back to Store")).toBeInTheDocument();
 
     const continueShoppingBtn = screen.getByRole("button", {
-      name: /← Continue Shopping/i,
+      name: /continue shopping/i,
     });
     expect(continueShoppingBtn).toBeInTheDocument();
   });
@@ -238,7 +238,7 @@ describe("Dashboard Page - My Beauty Profile Hub", () => {
     expect(mockNavigate).toHaveBeenCalled();
 
     const continueShoppingBtn = screen.getByRole("button", {
-      name: /← Continue Shopping/i,
+      name: /continue shopping/i,
     });
     fireEvent.click(continueShoppingBtn);
     expect(mockNavigate).toHaveBeenCalled();

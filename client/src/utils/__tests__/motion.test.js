@@ -66,6 +66,17 @@ describe("startMotion", () => {
     expect(cards.every((c) => observed.has(c))).toBe(true);
   });
 
+  it("keeps an element shown when React rewrites its className", async () => {
+    const stop = startMotion();
+    const card = document.querySelector(".glow-product-card");
+    callback([{ target: card, isIntersecting: true }]);
+    // What React does when the shop switches between grid and list.
+    card.className = "glow-product-list-card";
+    await new Promise((r) => setTimeout(r, 50)); // mutation, then the next frame
+    expect(card.classList.contains("is-revealed")).toBe(true);
+    stop();
+  });
+
   it("does nothing for visitors who prefer reduced motion", () => {
     window.matchMedia = vi.fn(() => ({ matches: true }));
     startMotion();

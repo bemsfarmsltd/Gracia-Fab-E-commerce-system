@@ -81,11 +81,18 @@ export function startMotion(root = document) {
     return () => {};
   }
 
+  // Elements already shown. React can rewrite an element's className (for
+  // example the shop's grid and list views reuse the same cards), which
+  // drops "is-revealed" and would hide it again for good, since it's no
+  // longer observed. The scan below puts the class back on these.
+  const revealedEls = new WeakSet();
+
   const reveal = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-revealed");
+          revealedEls.add(entry.target);
           reveal.unobserve(entry.target);
         }
       }
@@ -102,6 +109,10 @@ export function startMotion(root = document) {
   const scan = () => {
     for (const rule of MOTION_MAP) {
       for (const el of root.querySelectorAll(rule.selector)) {
+        if (revealedEls.has(el)) {
+          if (!el.classList.contains("is-revealed")) el.classList.add("is-revealed");
+          continue;
+        }
         if (observed.has(el) || el.classList.contains("is-revealed")) continue;
         if (!el.dataset.reveal) {
           const index = siblingIndex(el, rule.selector);
@@ -133,7 +144,8 @@ export function startMotion(root = document) {
       scan();
     });
   });
-  mutations.observe(root.body || root, { childList: true, subtree: true });
+  // New elements, and class changes (see revealedEls above).
+  mutations.observe(root.body || root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 
   return () => {
     // Cancel a scan that's still queued, so nothing runs after cleanup.
