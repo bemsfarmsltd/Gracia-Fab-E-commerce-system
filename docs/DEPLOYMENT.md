@@ -25,7 +25,7 @@ After pushing to `main` (and CI passing), check both halves of the deploy agains
 - **API:** `https://api.graciafab.com/health` → `version` (short commit), `commit`, `branch`, `startedAt` (when this deploy started) and `versionSource`.
 - **Website:** `https://www.graciafab.com/version.json` → `version`, `commit`, `builtAt`. Every page also carries `<meta name="app-version">`.
 
-Both read the commit from the git checkout Hostinger deploys from (`server/utils/appVersion.js`, `client/scripts/version.js`); no setting is needed. If `versionSource` is `"unknown"` (version `dev`), Hostinger didn't keep the `.git` folder: then set `APP_VERSION` in its build or start command from the commit (for example `APP_VERSION=$(git rev-parse HEAD)`), not as a fixed value.
+The website reads the commit from the git checkout it is built in (`client/scripts/version.js`). The API (`server/utils/appVersion.js`) reads it from the checkout, or, when the host runs a copy without `.git` (Hostinger does), from `server/version.json`, which `npm install` writes from the checkout (`server/scripts/writeVersion.js`); `versionSource` says which (`git` or `file`). No setting is needed. If `versionSource` is `"unknown"` (version `dev`), set `APP_VERSION` in its build or start command from the commit (for example `APP_VERSION=$(git rev-parse HEAD)`), not as a fixed value.
 
 ## API settings (Hostinger → api.graciafab.com → Node.js app → Environment variables)
 

@@ -58,17 +58,27 @@ describe("deployed version", () => {
     expect(commitFromGit(findGitDir(app))).toEqual({ commit: A, branch: "main" });
   });
 
-  it("says dev when there's no setting and no checkout", () => {
+  it("falls back to version.json written at install when the host runs a copy without .git", () => {
     const start = path.join(root, "bare");
     fs.mkdirSync(start);
-    expect(detectVersion({ env: {}, start: start })).toMatchObject({ version: "dev", source: "unknown" });
+    const versionFile = path.join(root, "version.json");
+    fs.writeFileSync(versionFile, JSON.stringify({ commit: B, branch: "main" }));
+    expect(detectVersion({ env: {}, start, versionFile })).toEqual({ version: "bbbbbbb", commit: B, branch: "main", source: "file" });
+    // A checkout, when there is one, wins over an older file.
+    expect(detectVersion({ env: {}, start: repo(), versionFile }).commit).toBe(A);
+  });
+
+  it("says dev when there's no setting, checkout or file", () => {
+    const start = path.join(root, "bare");
+    fs.mkdirSync(start);
+    expect(detectVersion({ env: {}, start, versionFile: path.join(root, "missing.json") })).toMatchObject({ version: "dev", source: "unknown" });
   });
 
   it("is on /health", async () => {
     const { default: app } = await import("../app.js");
     const res = await request(app).get("/health");
     expect(res.body).toHaveProperty("version");
-    expect(["setting", "git", "unknown"]).toContain(res.body.versionSource);
+    expect(["setting", "git", "file", "unknown"]).toContain(res.body.versionSource);
     expect(Date.parse(res.body.startedAt)).not.toBeNaN();
   });
 });

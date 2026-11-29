@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 //   1. a setting on the host: APP_VERSION (or a platform's own commit variable)
 //   2. the git checkout the app was deployed from, read straight from the
 //      .git folder (no git program needed), looking up from this folder
-//   3. "dev"
+//   3. server/version.json, written by "npm install" (scripts/writeVersion.js)
+//      for hosts that run the app from a copy without .git
+//   4. "dev"
 // The website does the same at build time (client/scripts/version.js).
 
 const ENV_KEYS = ["APP_VERSION", "RENDER_GIT_COMMIT", "SOURCE_COMMIT", "GIT_COMMIT", "COMMIT_SHA", "SOURCE_VERSION"];
@@ -65,13 +67,23 @@ export function commitFromGit(gitDir) {
   return null;
 }
 
-export function detectVersion({ env = process.env, start = path.dirname(fileURLToPath(import.meta.url)) } = {}) {
+const SERVER_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+export function detectVersion({ env = process.env, start = path.dirname(fileURLToPath(import.meta.url)), versionFile = path.join(SERVER_DIR, "version.json") } = {}) {
   for (const key of ENV_KEYS) {
     const value = env[key]?.trim();
     if (value) return { version: value.slice(0, 7), commit: value, branch: null, source: "setting" };
   }
   const git = commitFromGit(findGitDir(start));
   if (git) return { version: git.commit.slice(0, 7), commit: git.commit, branch: git.branch, source: "git" };
+  if (versionFile) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(versionFile, "utf8"));
+      if (SHA.test(saved.commit || "")) return { version: saved.commit.slice(0, 7), commit: saved.commit, branch: saved.branch || null, source: "file" };
+    } catch {
+      // no file, or not readable
+    }
+  }
   return { version: "dev", commit: null, branch: null, source: "unknown" };
 }
 
