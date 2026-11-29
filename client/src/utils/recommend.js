@@ -2,7 +2,9 @@ import API_URL from "../config";
 
 // Answers → the server's recommendation request (POST /api/recommend).
 // Goals map onto catalogue categories; makeup lives in bridal sets.
-const GOAL_TO_CATEGORY = { skincare: "skincare", makeup: "bridal", routine: "skincare", haircare: "haircare wig" };
+// Department slugs (the owner manages them in admin → Categories); skin
+// goals cover body care too, now that body products have their own department.
+const GOAL_TO_CATEGORY = { skincare: "skincare bodycare", makeup: "bridal", routine: "skincare", haircare: "haircare wig" };
 const HAIR_CONCERN_LABELS = ["Edge Protection & Lace Tension"];
 
 export function buildRecommendRequest({ goal, skinType, hairType, concerns, toneName, profile = {} }) {

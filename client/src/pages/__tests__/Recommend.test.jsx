@@ -122,7 +122,8 @@ describe("Recommend (AI Beauty Advisor Page)", () => {
     fireEvent.click(screen.getByRole("button", { name: /reveal my custom ritual/i }));
     await waitFor(() => expect(fn).toHaveBeenCalledWith(expect.stringContaining("/api/recommend"), expect.objectContaining({ method: "POST" })));
     const body = JSON.parse(fn.mock.calls[0][1].body);
-    expect(body.lookingFor).toBe("skincare");
+    // A skin goal covers the Body care department too.
+    expect(body.lookingFor).toBe("skincare bodycare");
     expect(body.skinType).toBeTruthy();
     expect(body.skinConcerns).toMatch(/undertone/);
     expect(await screen.findByText("Glowing Serum 2% Vitamin C")).toBeInTheDocument();

@@ -6,15 +6,32 @@ import logger from "../utils/logger.js";
 import { escapeRegex } from "../utils/queryHelpers.js";
 import { sendServerError } from "../utils/httpErrors.js";
 import { groqModel } from "../config/ai.js";
+import { categoryTree } from "../services/categories.js";
+import { buildCategoryMatcher, describeCategoriesForAI } from "../services/categoryMatch.js";
+
+// The owner's departments and categories (visible ones) and a matcher for
+// them, for one search. Falls back to the old four departments if the list
+// can't be read.
+async function loadCategories() {
+  try {
+    const tree = await categoryTree();
+    return { tree, matcher: buildCategoryMatcher(tree) };
+  } catch (err) {
+    logger.warn({ err }, "Search: couldn't load categories");
+    const tree = ["skincare", "haircare", "wig", "bridal"].map((slug) => ({ slug, name: slug, children: [] }));
+    return { tree, matcher: buildCategoryMatcher(tree) };
+  }
+}
 
 // ─────────────────────────────────────────
 //  SMART QUERY PARSER (No API needed)
 //  Understands natural language using rules
 // ─────────────────────────────────────────
-const parseQuery = (query) => {
+const parseQuery = (query, matcher = null) => {
   const q = query.toLowerCase().trim();
   const result = {
     categories: [],
+    subcategories: [],
     skinTypes: [],
     hairTypes: [],
     concerns: [],
@@ -40,6 +57,14 @@ const parseQuery = (query) => {
     result.categories.push("wig");
   if (/\b(bride|bridal|wedding|occasion|ceremony|pre-wedding)\b/.test(q))
     result.categories.push("bridal");
+
+  // The owner's departments and categories ("perfume" → Fragrance ›
+  // Perfumes, "black soap" → Body care › Bar soaps).
+  if (matcher) {
+    const found = matcher.match(q);
+    result.categories = [...new Set([...result.categories, ...found.departments])];
+    result.subcategories = found.subcategories;
+  }
 
   // ── Skin type detection
   if (/\b(oily|greasy|shiny|pores)\b/.test(q)) result.skinTypes.push("oily");
@@ -104,18 +129,20 @@ const getGroq = () => {
   return groqClient;
 };
 
-const enhanceWithAI = async (query, baseParse) => {
+const enhanceWithAI = async (query, baseParse, cats = null) => {
   const groq = getGroq();
   if (!groq) return baseParse;
 
   try {
+    const list = cats ? describeCategoriesForAI(cats.tree) : "skincare, haircare, wig, bridal";
     const prompt = `Extract search intent from this beauty query. Return ONLY JSON, no markdown.
 
 Query: "${query}"
 
-Return: {"keywords":"","categories":[],"skinTypes":[],"concerns":[],"priceRange":null}
+Return: {"keywords":"","categories":[],"subcategories":[],"skinTypes":[],"concerns":[],"priceRange":null}
 
-Categories: skincare, haircare, wig, bridal
+"categories" are department slugs and "subcategories" are category slugs, only from this list (department slug, then its categories):
+${list}
 SkinTypes: oily, dry, combination, normal, sensitive`;
 
     const completion = await groq.chat.completions.create({
@@ -131,13 +158,21 @@ SkinTypes: oily, dry, combination, normal, sensitive`;
     if (!match) return baseParse;
 
     const aiParse = JSON.parse(match[0]);
+    // Only slugs that exist: the AI can't invent a category.
+    const known = (list) => (Array.isArray(list) ? list : []).filter((slug) => !cats || cats.matcher.slugs.has(slug));
+    const aiSubs = known(aiParse.subcategories);
 
     // Merge AI results with rule-based (AI fills gaps)
     return {
       ...baseParse,
       categories: [
-        ...new Set([...baseParse.categories, ...(aiParse.categories || [])]),
+        ...new Set([
+          ...baseParse.categories,
+          ...known(aiParse.categories),
+          ...(cats ? aiSubs.map((slug) => cats.matcher.parentOf[slug]).filter(Boolean) : []),
+        ]),
       ],
+      subcategories: [...new Set([...(baseParse.subcategories || []), ...aiSubs])],
       skinTypes: [
         ...new Set([...baseParse.skinTypes, ...(aiParse.skinTypes || [])]),
       ],
@@ -155,11 +190,13 @@ SkinTypes: oily, dry, combination, normal, sensitive`;
 // ─────────────────────────────────────────
 //  HYBRID SCORING ENGINE
 // ─────────────────────────────────────────
-const scoreProduct = (product, query, filters, userProfile) => {
+const scoreProduct = (product, query, filters, userProfile, label = (slug) => slug) => {
   const text = [
     product.name,
     product.description,
     product.category,
+    label(product.category),
+    product.subcategory ? label(product.subcategory) : "",
     product.brand,
     ...(product.tags || []),
     ...(product.suitableFor?.skinType || []),
@@ -186,7 +223,13 @@ const scoreProduct = (product, query, filters, userProfile) => {
 
   if (filters.categories?.length) {
     filterTotal++;
-    if (filters.categories.includes(product.category)) filterMatches++;
+    if (filters.categories.includes(product.category) || filters.subcategories?.includes(product.subcategory)) filterMatches++;
+  }
+  // Asked for a category (e.g. Perfumes): products in it rank first; ones
+  // not sorted into a category yet still show through their department.
+  if (filters.subcategories?.length) {
+    filterTotal++;
+    if (filters.subcategories.includes(product.subcategory)) filterMatches++;
   }
   if (filters.skinTypes?.length) {
     filterTotal++;
@@ -261,6 +304,8 @@ const scoreProduct = (product, query, filters, userProfile) => {
 //  MAIN SEARCH ROUTE
 //  POST /api/search
 // ─────────────────────────────────────────
+export { parseQuery };
+
 export const semanticSearch = async (req, res) => {
   const { query } = req.body;
   const userId = req.user?._id;
@@ -268,11 +313,13 @@ export const semanticSearch = async (req, res) => {
   const start = Date.now();
 
   try {
-    // Step 1: Parse with rules (always works, no API needed)
-    let filters = parseQuery(query);
+    // Step 1: Parse with rules (always works, no API needed), using the
+    // owner's departments and categories
+    const cats = await loadCategories();
+    let filters = parseQuery(query, cats.matcher);
 
     // Step 2: Optionally enhance with Groq AI (silent fail)
-    filters = await enhanceWithAI(query, filters);
+    filters = await enhanceWithAI(query, filters, cats);
 
     // Step 3: User profile for personalization
     let userProfile = null;
@@ -316,7 +363,7 @@ export const semanticSearch = async (req, res) => {
     const scored = allProducts
       .map((p) => ({
         product: p,
-        score: scoreProduct(p, query, filters, userProfile),
+        score: scoreProduct(p, query, filters, userProfile, cats.matcher.label),
       }))
       .filter((s) => s.score >= 10)
       .sort((a, b) => b.score - a.score)
@@ -336,7 +383,7 @@ export const semanticSearch = async (req, res) => {
         "i",
       );
       const fallback = await Product.find({
-        $or: [{ name: rx }, { description: rx }, { category: rx }],
+        $or: [{ name: rx }, { description: rx }, { category: rx }, ...(filters.subcategories?.length ? [{ subcategory: { $in: filters.subcategories } }] : [])],
       })
         .limit(8)
         .lean();
@@ -363,6 +410,12 @@ export const getSearchSuggestions = async (req, res) => {
 
   try {
     const rx = new RegExp(escapeRegex(q).slice(0, 100), "i");
+    const { tree, matcher } = await loadCategories();
+    // Department and category names that match what's typed ("perf" → Perfumes).
+    const categoryNames = tree
+      .flatMap((d) => [d, ...(d.children || [])])
+      .map((c) => c.name)
+      .filter((name) => rx.test(name));
     const products = await Product.find({
       $or: [{ name: rx }, { category: rx }, { brand: rx }],
     })
@@ -372,8 +425,9 @@ export const getSearchSuggestions = async (req, res) => {
 
     const suggestions = [
       ...new Set([
+        ...categoryNames,
         ...products.map((p) => p.name),
-        ...products.map((p) => p.category),
+        ...products.map((p) => matcher.label(p.category)),
         ...products.map((p) => p.brand).filter(Boolean),
       ]),
     ].slice(0, 8);

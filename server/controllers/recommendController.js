@@ -3,6 +3,21 @@ import Product from '../models/Product.js'
 import logger from '../utils/logger.js'
 import { sendServerError } from '../utils/httpErrors.js'
 import { groqModel } from '../config/ai.js'
+import { categoryTree } from '../services/categories.js'
+import { buildCategoryMatcher } from '../services/categoryMatch.js'
+
+// The owner's departments and categories, for matching "Looking for" and
+// for the AI's description of the shop. The old four if they can't load.
+async function loadCategories() {
+  try {
+    const tree = await categoryTree()
+    return { tree, matcher: buildCategoryMatcher(tree) }
+  } catch (err) {
+    logger.warn({ err }, "Advisor: couldn't load categories")
+    const tree = ['skincare', 'haircare', 'wig', 'bridal'].map((slug) => ({ slug, name: slug, children: [] }))
+    return { tree, matcher: buildCategoryMatcher(tree) }
+  }
+}
 
 // Initialize lazily so dotenv loads first
 let groqClient = null
@@ -23,15 +38,15 @@ const mentions = (answer, value) => {
 }
 
 // Scoring engine as fallback
-const scoreProduct = (product, userProfile) => {
+// wanted: departments and categories found in "Looking for" (see
+// getRecommendations), e.g. { departments: ['skincare', 'bodycare'], subcategories: [] }.
+const scoreProduct = (product, userProfile, wanted = { departments: [], subcategories: [] }) => {
   let score = 0
   const { skinType, skinConcerns, hairType, hairConcerns, budget, occasion } = userProfile
   const lookingFor = String(userProfile.lookingFor || '').toLowerCase()
 
-  if (lookingFor?.includes('skincare') && product.category === 'skincare') score += 40
-  if (lookingFor?.includes('haircare') && product.category === 'haircare') score += 40
-  if (lookingFor?.includes('wig') && product.category === 'wig') score += 40
-  if (lookingFor?.includes('bridal') && product.category === 'bridal') score += 40
+  if (wanted.subcategories.includes(product.subcategory)) score += 50
+  else if (wanted.departments.includes(product.category)) score += 40
   if (lookingFor?.includes('everything')) score += 15
   if (skinType && product.suitableFor?.skinType?.some((v) => mentions(skinType, v))) score += 25
   if (skinType && product.suitableFor?.skinType?.includes('all')) score += 15
@@ -69,7 +84,7 @@ const scoreProduct = (product, userProfile) => {
 }
 
 // The reason states only what actually matched (no invented popularity or results).
-const generateReason = (product, userProfile) => {
+const generateReason = (product, userProfile, labelFor = null) => {
   const { skinType, hairType, skinConcerns, hairConcerns, occasion } = userProfile
   const sf = product.suitableFor || {}
   const parts = []
@@ -84,8 +99,8 @@ const generateReason = (product, userProfile) => {
   if (hits.length) parts.push(`Its listing mentions ${hits.join(' and ')}.`)
   if (product.category === 'bridal' && /wedding|bridal/i.test(String(occasion || ''))) parts.push('Chosen for your wedding.')
   if (parts.length) return parts.join(' ')
-  const label = { skincare: 'skincare', haircare: 'haircare', wig: 'wig', bridal: 'bridal' }[product.category] || 'beauty'
-  return `A ${label} product from our shelves that fits what you told us.`
+  const label = (product.subcategory && labelFor?.(product.subcategory)) || labelFor?.(product.category) || 'beauty'
+  return `From our ${label} range, and a match for what you told us.`
 }
 
 const generateTip = (product) => {
@@ -108,6 +123,16 @@ const generateTip = (product) => {
       'Detangle gently from ends to roots with a wide-tooth comb.',
       'Avoid sleeping in your wig to extend its lifespan.'
     ],
+    bodycare: [
+      'Apply body products to slightly damp skin after a bath to help lock in moisture.',
+      'Give extra attention to elbows, knees and heels, which dry out first.',
+      'Patch test a new product on a small area first if your skin is sensitive.'
+    ],
+    fragrance: [
+      'Apply to pulse points such as the wrists and neck, and let it dry without rubbing.',
+      'Keep fragrance away from heat and direct sunlight so it lasts longer.',
+      'Spray onto moisturised skin: scent tends to last longer than on dry skin.'
+    ],
     bridal: [
       'Start your bridal skincare routine at least 4–6 weeks before your wedding day.',
       'Do a trial run with all products before the big day to avoid surprises.',
@@ -121,6 +146,8 @@ const generateTip = (product) => {
 
 // @desc  Get AI beauty recommendations
 // @route POST /api/recommend
+export { scoreProduct as scoreForAdvisor, generateReason, generateTip }
+
 export const getRecommendations = async (req, res) => {
   const { skinType, skinConcerns, hairType, hairConcerns, lookingFor, budget, occasion } = req.body
 
@@ -137,10 +164,21 @@ export const getRecommendations = async (req, res) => {
       return res.json({ success: true, recommendations: [], source: 'none' })
     }
 
+    // Departments and categories the shopper asked for ("skincare bodycare",
+    // "perfume"), from the owner's list.
+    const { tree, matcher } = await loadCategories()
+    const wanted = matcher.match(`${lookingFor || ''} ${occasion || ''}`)
+    for (const slug of String(lookingFor || '').toLowerCase().split(/[^a-z0-9-]+/)) {
+      if (tree.some((d) => d.slug === slug) && !wanted.departments.includes(slug)) wanted.departments.push(slug)
+    }
+    const profile = { skinType, skinConcerns, hairType, hairConcerns, lookingFor, budget, occasion }
+    const reasonFor = (product) => generateReason(product, { skinType, hairType, skinConcerns, hairConcerns, occasion }, matcher.label)
+
     const productList = allProducts.map(p => ({
       id: p._id,
       name: p.name,
-      category: p.category,
+      department: matcher.label(p.category),
+      category: p.subcategory ? matcher.label(p.subcategory) : undefined,
       price: p.price,
       brand: p.brand,
       tags: p.tags,
@@ -148,7 +186,7 @@ export const getRecommendations = async (req, res) => {
       description: String(p.description || '').substring(0, 120)
     }))
 
-    const prompt = `You are Gracia Fab AI, an expert beauty advisor specializing in skincare, haircare, wigs and bridal beauty for African women.
+    const prompt = `You are Gracia Fab AI, an expert beauty advisor for African women. The shop's departments are: ${tree.map((d) => d.name).join(', ')}.
 
 A user has shared their beauty profile:
 - Skin Type: ${skinType || 'Not specified'}
@@ -162,7 +200,7 @@ A user has shared their beauty profile:
 Available products:
 ${JSON.stringify(productList, null, 2)}
 
-Recommend the 3 most suitable products from the list above based on the user profile. Base each reason only on the product data above (category, tags, suitableFor, description). Do not mention popularity, reviews, ratings, customer results, guarantees or medical claims.
+Recommend the 3 most suitable products from the list above based on the user profile. Base each reason only on the product data above (department, category, tags, suitableFor, description). Do not mention popularity, reviews, ratings, customer results, guarantees or medical claims.
 
 Respond ONLY with a valid JSON object matching this structure:
 {
@@ -204,13 +242,13 @@ Respond ONLY with a valid JSON object matching this structure:
     if (!recommendations || recommendations.length === 0) {
       logger.info('Using rule-based recommendation engine')
       const scored = allProducts
-        .map(product => ({ product, score: scoreProduct(product, { skinType, skinConcerns, hairType, hairConcerns, lookingFor, budget, occasion }) }))
+        .map(product => ({ product, score: scoreProduct(product, profile, wanted) }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
 
       const results = scored.map(({ product }) => ({
         product,
-        reason: generateReason(product, { skinType, hairType, skinConcerns, hairConcerns, occasion }),
+        reason: reasonFor(product),
         tip: generateTip(product)
       }))
 
@@ -234,7 +272,7 @@ Respond ONLY with a valid JSON object matching this structure:
     // If AI returned bad IDs, fall back
     if (validResults.length === 0) {
       const scored = allProducts
-        .map(product => ({ product, score: scoreProduct(product, { skinType, skinConcerns, hairType, hairConcerns, lookingFor, budget, occasion }) }))
+        .map(product => ({ product, score: scoreProduct(product, profile, wanted) }))
         .sort((a, b) => b.score - a.score)
         .slice(0, 3)
 
@@ -242,7 +280,7 @@ Respond ONLY with a valid JSON object matching this structure:
         success: true,
         recommendations: scored.map(({ product }) => ({
           product,
-          reason: generateReason(product, { skinType, hairType, skinConcerns, hairConcerns, occasion }),
+          reason: reasonFor(product),
           tip: generateTip(product)
         })),
         source: 'rule-based'

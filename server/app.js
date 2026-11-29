@@ -266,16 +266,24 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
     const Product = (await import("./models/Product.js")).default;
     // In-stock products first, so the assistant suggests things customers can buy.
     const products = await Product.find({})
-      .select("name price category tags image _id stock isInStock")
+      .select("name price category subcategory tags image _id stock isInStock")
       .sort({ stock: -1 })
       .limit(30)
       .lean();
+    // The owner's departments and categories, so "Body care › Bar soaps"
+    // rather than a code, and the assistant knows what the shop carries.
+    const { categoryTree } = await import("./services/categories.js");
+    const { buildCategoryMatcher } = await import("./services/categoryMatch.js");
+    const tree = await categoryTree().catch(() => []);
+    const { label } = buildCategoryMatcher(tree);
+    const place = (p) => [label(p.category), p.subcategory ? label(p.subcategory) : null].filter(Boolean).join(" › ");
     const productList = products
-      .map((p) => `ID:${p._id} | ${p.name} | ${p.category} | ₦${p.price} | ${Number(p.stock) > 0 && p.isInStock !== false ? "in stock" : "out of stock"}`)
+      .map((p) => `ID:${p._id} | ${p.name} | ${place(p)} | ₦${p.price} | ${Number(p.stock) > 0 && p.isInStock !== false ? "in stock" : "out of stock"}`)
       .join("\n");
+    const departments = tree.length ? tree.map((d) => d.name).join(", ") : "skincare, haircare, wigs and bridal";
 
     const systemInstruction = `You are the friendly beauty assistant for Gracia Fab's website.
-You help customers with skincare, hair products, wigs, bridal beauty, and questions about the store, delivery and payment.
+You help customers with the shop's departments (${departments}) and questions about the store, delivery and payment.
 Keep responses concise (2-3 sentences max), warm and practical.
 
 ${STORE_FACTS}
