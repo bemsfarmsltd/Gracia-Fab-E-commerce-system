@@ -2527,6 +2527,56 @@
   transform: translateX(4px);
 }
 
+/* Single confident centrepiece CTA on the home hero */
+.ysl-hero-btn-start {
+  min-height: 56px;
+  padding: 1.05rem 2.65rem;
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  gap: 0.7rem;
+  background: linear-gradient(135deg, #8B2938 0%, #7A2432 52%, #4D121D 100%);
+  border: 1.5px solid rgba(212, 175, 55, 0.85);
+  color: #FFFFFF;
+  box-shadow:
+    0 12px 32px rgba(42, 8, 13, 0.65),
+    0 0 0 1px rgba(255, 246, 221, 0.16) inset,
+    0 0 26px rgba(212, 175, 55, 0.28);
+}
+
+.ysl-hero-btn-start .btn-arrow {
+  font-size: 1.12em;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ysl-hero-btn-start:hover {
+  background: linear-gradient(135deg, #9B2F40 0%, #862636 52%, #5C1724 100%);
+  border-color: #D4AF37;
+  color: #FFF8E6;
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 38px rgba(42, 8, 13, 0.75),
+    0 0 0 1px rgba(255, 246, 221, 0.24) inset,
+    0 0 34px rgba(212, 175, 55, 0.44);
+}
+
+.ysl-hero-btn-start:hover .btn-arrow {
+  transform: translateX(5px);
+}
+
+.ysl-hero-btn-start:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .ysl-hero-btn-start {
+    min-height: 52px;
+    padding: 0.95rem 2.2rem;
+    font-size: 1rem;
+  }
+}
+
 .ysl-hero-btn-shop,
 .ysl-hero-btn-primary {
   background: rgba(255, 255, 255, 0.12);

@@ -1310,25 +1310,25 @@
    list really is the "more products per screen" view. */
 @media (max-width: 720px) {
   .glow-products-list {
-    gap: 0.75rem;
+    gap: 0.65rem;
   }
 
   .glow-product-list-card {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: 92px minmax(0, 1fr);
     grid-template-areas:
       "media center"
       "media right";
     align-items: start;
-    column-gap: 0.85rem;
-    row-gap: 0.4rem;
-    padding: 0.75rem;
+    column-gap: 0.75rem;
+    row-gap: 0.3rem;
+    padding: 0.65rem;
   }
 
   .list-card-media {
     grid-area: media;
-    width: 96px;
-    height: 96px;
+    width: 92px;
+    height: 92px;
     border-radius: 10px;
   }
 
@@ -1341,39 +1341,87 @@
     grid-area: center;
   }
 
-  .list-card-title {
-    font-size: 0.95rem;
-    line-height: 1.3;
+  .list-card-center .card-brand {
+    font-size: 0.68rem;
+    margin-bottom: 0.1rem;
   }
 
-  .list-card-desc {
+  .list-card-title {
+    font-size: 0.92rem;
+    line-height: 1.25;
+    margin: 0 0 0.15rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font-size: 0.8rem;
-    margin: 0.2rem 0;
+  }
+
+  .list-card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    margin: 0 0 0.2rem;
+  }
+
+  .list-card-center .card-rating-row {
+    margin: 0;
+    font-size: 0.74rem;
+    gap: 0.25rem;
   }
 
   .list-card-right {
     grid-area: right;
     width: 100%;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "price btn"
+      "stock btn";
     align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem 0.6rem;
+    column-gap: 0.5rem;
+    row-gap: 0.1rem;
     border-left: none;
     border-top: none;
     padding: 0;
     min-width: 0;
   }
 
+  .list-card-right .card-price-row {
+    grid-area: price;
+    margin: 0;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  .list-card-right .card-current-price {
+    font-size: 0.95rem;
+    line-height: 1.15;
+  }
+
+  .list-card-right .card-strikethrough-price {
+    font-size: 0.74rem;
+  }
+
+  .list-card-right .list-stock-status {
+    grid-area: stock;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .list-add-btn {
-    min-height: 40px;
-    padding: 0.45rem 0.9rem;
-    font-size: 0.82rem;
+    grid-area: btn;
+    align-self: center;
+    min-height: 38px;
+    padding: 0.42rem 0.85rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
   }
 }
 
