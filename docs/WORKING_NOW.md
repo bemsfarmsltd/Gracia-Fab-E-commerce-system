@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Claude (gracia-fab) | Audit tidy; AI search learns departments/categories; quick customer sign-up at the till | docs/AUDIT.md, server/controllers/searchController.js, recommendController.js, config/ai.js, services/storeSales.js, AdminTill.jsx | 29 Nov |
 
 ## Open questions
 
