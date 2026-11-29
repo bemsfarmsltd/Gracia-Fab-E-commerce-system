@@ -35,9 +35,9 @@ Checked live 29 Nov: database connected; **payments still off** (Monnify keys mi
 - [x] Shop-till sales in the Overview and Sales pages (28 Nov).
 - [x] Loyalty points for shop sales (28 Nov): staff pick the customer's account at the till.
 - [x] Show the deployed commit (29 Nov): `/health` (`version`, `startedAt`) and `www.graciafab.com/version.json`; no setting needed. See DEPLOYMENT.md → "Which version is live?"
-- [ ] Teach the AI search and advisor the new departments and categories (they still know only skincare, haircare, wig, bridal). In progress (CC, 29 Nov).
+- [x] AI search, advisor and chat know the MD's departments and categories (29 Nov), including ones she adds later. Test properly once the AI keys work.
 - [ ] Home page and footer links for the new departments (Body care, Fragrance) once products are sorted (`AG`).
-- [ ] Quick customer sign-up at the till (name + phone) so walk-in customers earn points. MD wants it; in progress (CC, 29 Nov).
+- [x] Quick customer sign-up at the till (29 Nov): name and phone, email optional (then a link to choose a password at /set-password).
 - [ ] Delete the old personal MongoDB cluster after **24 Dec** (kept as a fallback).
 
 ---

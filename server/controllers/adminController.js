@@ -13,6 +13,7 @@ import { naira, fieldChanges, describeProductChanges } from '../utils/activityTe
 import { setStockCount, recordInitialStock, StockError } from '../services/stock.js'
 import { assignSku } from '../services/barcodes.js'
 import { checkProductCategory } from '../services/categories.js'
+import { shownEmail } from '../utils/customerContact.js'
 
 const MIME_TO_EXTENSION = {
   'image/jpeg': 'jpg',
@@ -248,7 +249,9 @@ export const getAllUsers = async (req, res) => {
     // Never send password or login-code hashes to the browser.
     const users = await User.find().select('-password -otpCodeHash -otpExpiresAt -otpAttempts -inviteTokenHash -inviteExpiresAt')
       .sort({ createdAt: -1 })
-    res.json(users)
+      .lean()
+    // Walk-in customers with no email have a stand-in address: don't show it.
+    res.json(users.map((u) => ({ ...u, email: shownEmail(u.email) })))
   } catch (error) {
     return sendServerError(res, error, "adminController error");
   }

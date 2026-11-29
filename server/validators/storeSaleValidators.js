@@ -23,3 +23,10 @@ export const createSaleSchema = z.object({
 export const voidSaleSchema = z.object({
   reason: z.string().trim().min(3, "Say why the sale is being voided").max(200),
 });
+
+// Quick sign-up at the till: name and phone; email optional (blank = none).
+export const tillCustomerSchema = z.object({
+  name: z.string().trim().min(2, "Enter the customer's name").max(80),
+  phone: z.string().trim().min(7, "Enter the customer's phone number").max(20),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email("That email doesn't look right")]).optional(),
+});

@@ -52,18 +52,83 @@ function LoyaltyPicker({ picked, onPick, total }) {
     };
   }, [q]);
 
+  const [joining, setJoining] = useState(null); // the sign-up form: { name, phone, email }
+  const [joinError, setJoinError] = useState("");
+  const [joinBusy, setJoinBusy] = useState(false);
+  const [note, setNote] = useState(""); // what happened, shown once a customer is picked
+
+  // Start the sign-up form from what was typed: digits are a phone, else a name.
+  const startJoin = () => {
+    const term = q.trim();
+    const isPhone = /^[+\d\s()-]{4,}$/.test(term);
+    setJoining({ name: isPhone ? "" : term, phone: isPhone ? term : "", email: "" });
+    setJoinError("");
+  };
+
+  const join = async (e) => {
+    e.preventDefault();
+    setJoinBusy(true);
+    setJoinError("");
+    try {
+      const result = await api("/api/admin/sales/customers", {
+        method: "POST",
+        body: JSON.stringify({ name: joining.name.trim(), phone: joining.phone.trim(), email: joining.email.trim() }),
+      });
+      const name = result.customer.name;
+      setNote(
+        result.status === "created"
+          ? `${name} is signed up and earns points from this sale.${result.welcomeSent ? " We've emailed them a link to choose a password." : ""}`
+          : result.status === "email-added"
+            ? `${name} already had an account; their email is added.${result.welcomeSent ? " We've emailed them a link to choose a password." : ""}`
+            : `${name} already has an account, so it's picked.`
+      );
+      onPick(result.customer);
+      setJoining(null);
+      setQ("");
+      setResults(null);
+    } catch (err) {
+      setJoinError(err.message);
+    } finally {
+      setJoinBusy(false);
+    }
+  };
+
   if (picked) {
     return (
-      <div className="till-loyalty-picked" aria-live="polite">
-        <span className="till-loyalty-star" aria-hidden="true">★</span>
-        <span className="till-loyalty-who">
-          <strong>{picked.name}</strong>
-          <span>{picked.points.toLocaleString("en-NG")} points now{total > 0 ? ` · this sale earns ${pointsFor(total)}` : ""}</span>
-        </span>
-        <button type="button" className="till-btn-ghost till-loyalty-remove" onClick={() => onPick(null)}>Remove</button>
+      <div className="till-loyalty-picked-wrap">
+        <div className="till-loyalty-picked" aria-live="polite">
+          <span className="till-loyalty-star" aria-hidden="true">★</span>
+          <span className="till-loyalty-who">
+            <strong>{picked.name}</strong>
+            <span>{picked.points.toLocaleString("en-NG")} points now{total > 0 ? ` · this sale earns ${pointsFor(total)}` : ""}</span>
+          </span>
+          <button type="button" className="till-btn-ghost till-loyalty-remove" onClick={() => { setNote(""); onPick(null); }}>Remove</button>
+        </div>
+        {note && <p className="till-loyalty-note" role="status">{note}</p>}
       </div>
     );
   }
+
+  if (joining) {
+    const set = (field) => (e) => setJoining({ ...joining, [field]: e.target.value });
+    return (
+      <form className="till-loyalty till-loyalty-join" onSubmit={join} aria-label="Sign up a new customer">
+        <p className="till-loyalty-join-title">New customer: earns points from this sale</p>
+        {joinError && <p className="till-loyalty-error" role="alert">{joinError}</p>}
+        <label>Name<input value={joining.name} onChange={set("name")} autoComplete="off" required minLength={2} maxLength={80} /></label>
+        <label>Phone<input value={joining.phone} onChange={set("phone")} inputMode="tel" autoComplete="off" required placeholder="0803 111 2233" /></label>
+        <label>
+          Email (optional)
+          <input type="email" value={joining.email} onChange={set("email")} autoComplete="off" placeholder="So they can see their points online" />
+        </label>
+        <div className="till-loyalty-join-actions">
+          <button type="submit" className="till-btn-primary" disabled={joinBusy}>{joinBusy ? "Signing up..." : "Sign up"}</button>
+          <button type="button" className="till-btn-ghost" onClick={() => setJoining(null)}>Cancel</button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <div className="till-loyalty">
       <label>
@@ -76,13 +141,13 @@ function LoyaltyPicker({ picked, onPick, total }) {
         />
       </label>
       {results && results.length === 0 && (
-        <p className="till-loyalty-none">No customer account found. They can sign up on the website to start earning points.</p>
+        <p className="till-loyalty-none">No customer account found.</p>
       )}
       {results && results.length > 0 && (
         <ul className="till-loyalty-results" aria-label="Matching customers">
           {results.map((c) => (
             <li key={c._id}>
-              <button type="button" onClick={() => { onPick(c); setQ(""); setResults(null); }}>
+              <button type="button" onClick={() => { setNote(""); onPick(c); setQ(""); setResults(null); }}>
                 <strong>{c.name}</strong>
                 <span>{[c.phone, c.email].filter(Boolean).join(" · ")}</span>
                 <span className="till-loyalty-pts">{c.points.toLocaleString("en-NG")} pts</span>
@@ -91,6 +156,7 @@ function LoyaltyPicker({ picked, onPick, total }) {
           ))}
         </ul>
       )}
+      <button type="button" className="till-loyalty-new" onClick={startJoin}>+ New customer</button>
     </div>
   );
 }

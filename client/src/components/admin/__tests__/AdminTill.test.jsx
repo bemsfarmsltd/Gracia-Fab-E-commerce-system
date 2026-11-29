@@ -21,6 +21,12 @@ function mockApi({ onSale } = {}) {
   vi.spyOn(globalThis, "fetch").mockImplementation((url, opts = {}) => {
     if (url.includes("/api/admin/sales/options")) return json(200, OPTIONS);
     if (url.includes("/api/admin/sales/summary")) return json(200, { byMethod: [], sales: 0, total: 0, units: 0 });
+    if (url.includes("/api/admin/sales/customers") && opts.method === "POST") {
+      const body = JSON.parse(opts.body);
+      signups.push(body);
+      if (body.phone === "123") return json(400, { message: "Enter a Nigerian mobile number, like 0803 111 2233" });
+      return json(201, { status: "created", welcomeSent: Boolean(body.email), customer: { _id: "u9", name: body.name, email: body.email || null, phone: body.phone, points: 0 } });
+    }
     if (url.includes("/api/admin/sales/customers")) {
       return json(200, url.includes("ngo") ? [{ _id: "u1", name: "Ngozi Okafor", email: "ngozi@example.com", phone: "0803 111 2233", points: 40, tier: "bronze" }] : []);
     }
@@ -35,7 +41,8 @@ function mockApi({ onSale } = {}) {
   return posted;
 }
 
-afterEach(() => vi.restoreAllMocks());
+let signups = [];
+afterEach(() => { vi.restoreAllMocks(); signups = []; });
 
 describe("till", () => {
   it("sells within stock, works out change, sends the sale and shows the receipt", async () => {
@@ -102,6 +109,49 @@ describe("till", () => {
     expect(setAdminNotice).toHaveBeenCalledWith(expect.stringContaining("Ngozi Okafor earned 150 points."));
     // The next sale starts with no customer picked.
     expect(screen.getByLabelText(/Loyalty customer/)).toHaveValue("");
+  });
+
+  it("signs up a walk-in customer from the search and sells to them with points", async () => {
+    const posted = mockApi();
+    render(<AdminTill setAdminError={vi.fn()} setAdminNotice={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Shea Body Butter/ }));
+
+    // Typed a phone that isn't found: the form starts with it.
+    fireEvent.change(screen.getByLabelText(/Loyalty customer/), { target: { value: "0809 123 4567" } });
+    expect(await screen.findByText("No customer account found.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "+ New customer" }));
+    const form = screen.getByRole("form", { name: "Sign up a new customer" });
+    expect(within(form).getByLabelText("Phone")).toHaveValue("0809 123 4567");
+
+    // The server's reason shows if the number is wrong.
+    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Amaka Eze" } });
+    fireEvent.change(within(form).getByLabelText("Phone"), { target: { value: "123" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Sign up" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Enter a Nigerian mobile number");
+
+    fireEvent.change(within(form).getByLabelText("Phone"), { target: { value: "0809 123 4567" } });
+    fireEvent.change(within(form).getByLabelText(/Email/), { target: { value: "amaka@example.com" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Sign up" }));
+    expect(await screen.findByText(/Amaka Eze is signed up and earns points from this sale. We've emailed them a link/)).toBeInTheDocument();
+    expect(signups.at(-1)).toEqual({ name: "Amaka Eze", phone: "0809 123 4567", email: "amaka@example.com" });
+    expect(screen.getByText(/0 points now · this sale earns 75/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "POS card" }));
+    fireEvent.click(screen.getByRole("button", { name: /Complete sale/ }));
+    await screen.findByLabelText("Receipt S-000007");
+    expect(posted.at(-1)).toMatchObject({ customerId: "u9", customerName: "Amaka Eze", customerPhone: "0809 123 4567" });
+  });
+
+  it("starts the sign-up form with a typed name", async () => {
+    mockApi();
+    render(<AdminTill setAdminError={vi.fn()} setAdminNotice={vi.fn()} />);
+    fireEvent.change(await screen.findByLabelText(/Loyalty customer/), { target: { value: "Chiamaka" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ New customer" }));
+    const form = screen.getByRole("form", { name: "Sign up a new customer" });
+    expect(within(form).getByLabelText("Name")).toHaveValue("Chiamaka");
+    expect(within(form).getByLabelText("Phone")).toHaveValue("");
+    fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText(/Loyalty customer/)).toBeInTheDocument();
   });
 
   it("shows the server's reason when the last item just sold online", async () => {

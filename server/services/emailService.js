@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import logger from "../utils/logger.js";
 import { siteUrl, siteHost } from "../utils/siteUrl.js";
 import { htmlToText } from "../utils/htmlToText.js";
+import { isPlaceholderEmail } from "../utils/customerContact.js";
 
 // Customer-supplied text (e.g. names) going into HTML emails.
 const escapeHtml = (s) =>
@@ -29,6 +30,12 @@ const getClient = () => {
 };
 
 export const sendEmail = async ({ to, subject, html, text, headers }) => {
+  // A till customer who gave no email has a stand-in address that can't
+  // receive mail: never send to it (bounces hurt the domain's reputation).
+  if (isPlaceholderEmail(to)) {
+    logger.info({ subject }, "Customer has no email address — email not sent");
+    return;
+  }
   const client = getClient();
 
   if (!client) {
@@ -302,6 +309,30 @@ export const emailTemplates = {
         </table>
         <p style="margin: 20px 0 0 0; font-size: 13px; line-height: 1.5; color: #6E4F45; text-align: center;">
           This code expires in 10 minutes. If you didn't try to sign in, you can safely ignore this email.
+        </p>
+      `,
+    }),
+  }),
+
+  // A walk-in customer signed up at the till: choose a password to see points online.
+  customerWelcome: (name, link) => ({
+    subject: "Your Gracia Fab account is ready",
+    html: emailShell({
+      headline: "Welcome to Gracia Fab",
+      reason: "You're receiving this because you signed up for a Gracia Fab account at our store.",
+      cta: { label: "Choose my password", url: link },
+      content: `
+        <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #241310;">
+          Hi <strong style="color: #7A2432;">${escapeHtml(name)}</strong>,
+        </p>
+        <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #3A241E;">
+          Thank you for shopping with us. Your account earns loyalty points on every purchase, in the store and online: 1 point for every ₦100, and 100 points take ₦500 off.
+        </p>
+        <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #3A241E;">
+          Choose a password with the button below to sign in at <strong>${escapeHtml(siteHost())}</strong>, see your points and shop online.
+        </p>
+        <p style="margin: 0 0 0 0; font-size: 13px; line-height: 1.5; color: #6E4F45;">
+          The link works once and expires in 7 days. If you didn't sign up at our store, you can ignore this email.
         </p>
       `,
     }),

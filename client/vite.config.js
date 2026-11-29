@@ -15,6 +15,7 @@ Disallow: /admin
 Disallow: /checkout
 Disallow: /cart
 Disallow: /my-orders
+Disallow: /set-password
 
 Sitemap: ${site}/sitemap.xml
 `;

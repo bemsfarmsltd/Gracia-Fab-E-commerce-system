@@ -6,8 +6,9 @@ import User from "../models/User.js";
 import Order from "../models/Order.js";
 import Booking from "../models/Booking.js";
 import CustomerNote from "../models/CustomerNote.js";
+import { displayNgPhone, shownEmail, phoneSearchDigits } from "../utils/customerContact.js";
 
-const SAFE_USER_FIELDS = "name email createdAt loyaltyPoints loyaltyTier";
+const SAFE_USER_FIELDS = "name email phone signedUpVia createdAt loyaltyPoints loyaltyTier";
 const SORTS = {
   newest: { createdAt: -1 },
   spent: { totalSpent: -1, createdAt: -1 },
@@ -24,6 +25,9 @@ export async function listCustomers({ search = "", sort = "newest", page = 1, li
   if (q) {
     const re = new RegExp(escapeRegex(q), "i");
     match.$or = [{ name: re }, { email: re }];
+    // Phone saved on the account (till sign-ups), by its last digits.
+    const digits = phoneSearchDigits(q);
+    if (digits) match.$or.push({ phone: { $regex: digits } });
   }
 
   const [result] = await User.aggregate([
@@ -45,7 +49,8 @@ export async function listCustomers({ search = "", sort = "newest", page = 1, li
         ordersCount: { $size: "$orders" },
         paid: { $filter: { input: "$orders", cond: { $and: ["$$this.isPaid", { $ne: ["$$this.status", "cancelled"] }] } } },
         lastOrderAt: { $max: "$orders.createdAt" },
-        phone: { $first: "$orders.phone" },
+        // The account's own phone (till sign-ups), else the latest delivery phone.
+        phone: { $ifNull: ["$phone", { $first: "$orders.phone" }] },
       },
     },
     { $addFields: { paidOrders: { $size: "$paid" }, totalSpent: { $sum: "$paid.totalPrice" } } },
@@ -55,7 +60,7 @@ export async function listCustomers({ search = "", sort = "newest", page = 1, li
         rows: [
           { $skip: (page - 1) * limit },
           { $limit: limit },
-          { $project: { name: 1, email: 1, createdAt: 1, loyaltyPoints: 1, loyaltyTier: 1, ordersCount: 1, paidOrders: 1, totalSpent: 1, lastOrderAt: 1, phone: 1 } },
+          { $project: { name: 1, email: 1, signedUpVia: 1, createdAt: 1, loyaltyPoints: 1, loyaltyTier: 1, ordersCount: 1, paidOrders: 1, totalSpent: 1, lastOrderAt: 1, phone: 1 } },
         ],
         count: [{ $count: "n" }],
       },
@@ -63,7 +68,9 @@ export async function listCustomers({ search = "", sort = "newest", page = 1, li
   ]);
 
   const total = result.count[0]?.n || 0;
-  return { customers: result.rows, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
+  // No stand-in email for walk-in customers; phones readable.
+  const customers = result.rows.map((c) => ({ ...c, email: shownEmail(c.email), phone: displayNgPhone(c.phone) }));
+  return { customers, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 export async function getCustomer(id) {
@@ -86,11 +93,12 @@ export async function getCustomer(id) {
     customer: {
       _id: user._id,
       name: user.name,
-      email: user.email,
+      email: shownEmail(user.email),
+      signedUpVia: user.signedUpVia || null,
       createdAt: user.createdAt,
       loyaltyPoints: user.loyaltyPoints || 0,
       loyaltyTier: user.loyaltyTier,
-      phone: latestAddress?.phone || null,
+      phone: displayNgPhone(user.phone) || latestAddress?.phone || null,
       latestAddress,
     },
     stats: {

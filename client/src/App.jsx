@@ -35,6 +35,7 @@ import "./styles/motion.css";
 // file a newer deploy replaced (that once left /admin blank).
 const Register = lazyWithReload(() => import("./pages/Register"));
 const VerifyCode = lazyWithReload(() => import("./pages/VerifyCode"));
+const SetPassword = lazyWithReload(() => import("./pages/SetPassword"));
 const About = lazyWithReload(() => import("./pages/About"));
 const Contact = lazyWithReload(() => import("./pages/Contact"));
 const Recommend = lazyWithReload(() => import("./pages/Recommend"));
@@ -178,6 +179,8 @@ function App() {
           path="/verify-code"
           element={<VerifyCode />}
         />
+        {/* A customer signed up at the store chooses a password from the welcome email. */}
+        <Route path="/set-password" element={<SetPassword />} />
         <Route
           path="/register"
           element={

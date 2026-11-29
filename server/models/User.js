@@ -119,10 +119,18 @@ const userSchema = new mongoose.Schema(
     },
     staffAddedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     staffAddedAt: Date,
-    // Set-password link for a staff member invited without an account. Only
-    // the hash is stored; the link expires after 48 hours.
+    // Set-password link: a staff member invited without an account (48 hours)
+    // or a customer signed up at the till (7 days). Only the hash is stored.
     inviteTokenHash: String,
     inviteExpiresAt: Date,
+
+    // Mobile number as "2348031112233" (utils/customerContact.js). Set for
+    // customers signed up at the till; unique when present.
+    phone: { type: String, trim: true },
+    // "till" for customers signed up in the shop (their email may be a
+    // stand-in until they give one), and who signed them up.
+    signedUpVia: { type: String, enum: ["website", "till"] },
+    signedUpBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
 
     // ── Loyalty System
     loyaltyPoints: {
@@ -193,6 +201,8 @@ const userSchema = new mongoose.Schema(
 );
 
 // Encrypt password before saving
+userSchema.index({ phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: "string" } } });
+
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) {
     return next();

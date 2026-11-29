@@ -994,3 +994,19 @@
 .till-loyalty-who { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 0.85rem; color: var(--text); }
 .till-loyalty-who span { color: var(--text-muted); font-size: 0.8rem; }
 .till-loyalty-remove { min-height: 38px; padding: 0.3rem 0.9rem; font-size: 0.82rem; }
+
+/* Quick sign-up for walk-in customers */
+.till-loyalty-new {
+  margin-top: 0.4rem; min-height: 40px; padding: 0 0.9rem; border: 1px dashed var(--accent); border-radius: 999px;
+  background: none; color: var(--accent); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+.till-loyalty-new:hover { background: var(--surface-2); }
+.till-loyalty-join {
+  display: grid; gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--border-soft); border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.till-loyalty-join-title { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.till-loyalty-error { margin: 0; padding: 0.45rem 0.6rem; border-radius: var(--radius-md); background: var(--error-bg); color: var(--error); font-size: 0.83rem; font-weight: 600; }
+.till-loyalty-join-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.till-loyalty-join-actions .till-btn-primary, .till-loyalty-join-actions .till-btn-ghost { min-height: 44px; padding: 0.5rem 1.1rem; }
+.till-loyalty-note { margin: 0.4rem 0 0; font-size: 0.82rem; color: var(--text-muted); }

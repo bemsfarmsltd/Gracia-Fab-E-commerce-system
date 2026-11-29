@@ -1,5 +1,5 @@
 import StoreSale, { saleNumber } from "../models/StoreSale.js";
-import { createSale, voidSale, salesSummary, findTillCustomers, SaleError } from "../services/storeSales.js";
+import { createSale, voidSale, salesSummary, findTillCustomers, signUpTillCustomer, SaleError } from "../services/storeSales.js";
 import { STORE_PAYMENT_METHODS } from "../config/storeSales.js";
 import { hasPermission } from "../utils/roles.js";
 import { sendServerError } from "../utils/httpErrors.js";
@@ -69,6 +69,23 @@ export const getTillCustomers = async (req, res) => {
     res.json(await findTillCustomers(req.query.q));
   } catch (error) {
     return fail(res, error, "getTillCustomers error");
+  }
+};
+
+// @route  POST /api/admin/sales/customers  { name, phone, email? }
+//         Quick sign-up for a walk-in customer (or their existing account).
+export const postTillCustomer = async (req, res) => {
+  try {
+    const result = await signUpTillCustomer(req.body, req.user);
+    const what = { created: "Signed up", existing: "Found the existing account of", "email-added": "Added an email to the account of" }[result.status];
+    res.locals.activity = {
+      targetType: "customer",
+      targetId: String(result.customer._id),
+      summary: `${what} ${result.customer.name} at the till${result.welcomeSent ? " and emailed them a link to choose a password" : ""}`,
+    };
+    res.status(result.status === "created" ? 201 : 200).json(result);
+  } catch (error) {
+    return fail(res, error, "postTillCustomer error");
   }
 };
 

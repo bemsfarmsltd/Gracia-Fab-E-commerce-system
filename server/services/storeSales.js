@@ -9,6 +9,10 @@ import User from "../models/User.js";
 import Order from "../models/Order.js";
 import { awardPoints } from "../controllers/loyaltyController.js";
 import { purchasePoints, takeBackPoints } from "./loyaltyPoints.js";
+import crypto from "node:crypto";
+import { sendEmail, emailTemplates } from "./emailService.js";
+import { siteUrl } from "../utils/siteUrl.js";
+import { normalizeNgPhone, displayNgPhone, placeholderEmail, isPlaceholderEmail, shownEmail, phoneSearchDigits } from "../utils/customerContact.js";
 
 export class SaleError extends Error {
   constructor(message, status = 400, details) {
@@ -155,19 +159,107 @@ export async function findTillCustomers(q) {
     }
     if (phoneByUser.size) or.push({ _id: { $in: [...phoneByUser.keys()] } });
   }
+  // The phone saved on the account (customers signed up at the till), whole or partial.
+  const phoneDigits = phoneSearchDigits(term);
+  if (phoneDigits) or.push({ phone: { $regex: phoneDigits } });
   const users = await User.find({ isAdmin: { $ne: true }, role: { $ne: "staff" }, $or: or })
-    .select("name email loyaltyPoints loyaltyTier")
+    .select("name email phone loyaltyPoints loyaltyTier")
     .sort({ name: 1 })
     .limit(8)
     .lean();
-  return users.map((u) => ({
+  return users.map((u) => tillCustomerView(u, phoneByUser.get(String(u._id))));
+}
+
+// A customer as the till shows them: no stand-in email, phone readable.
+function tillCustomerView(u, orderPhone = null) {
+  return {
     _id: u._id,
     name: u.name,
-    email: u.email,
-    phone: phoneByUser.get(String(u._id)) || null,
+    email: shownEmail(u.email),
+    phone: displayNgPhone(u.phone) || orderPhone || null,
     points: u.loyaltyPoints || 0,
     tier: u.loyaltyTier || "bronze",
-  }));
+  };
+}
+
+const WELCOME_DAYS = 7;
+const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+// Emails a walk-in customer a link to choose a password (shop page
+// /set-password, same endpoint as staff invites), so they can sign in
+// online and see their points.
+async function sendWelcome(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  user.inviteTokenHash = hashToken(token);
+  user.inviteExpiresAt = new Date(Date.now() + WELCOME_DAYS * 24 * 60 * 60 * 1000);
+  await user.save();
+  const t = emailTemplates.customerWelcome(user.name, `${siteUrl()}/set-password?token=${token}`);
+  await sendEmail({ to: user.email, subject: t.subject, html: t.html });
+}
+
+// Quick sign-up at the till for a walk-in customer, so the sale can earn
+// points. Name and Nigerian mobile number are required; email is optional.
+// Someone who already has an account (same phone or email) is returned as
+// they are, so staff just pick them; giving an email for a phone-only
+// account adds it. Returns { customer, status: "created" | "existing" |
+// "email-added", welcomeSent }.
+export async function signUpTillCustomer({ name, phone, email }, actor) {
+  const number = normalizeNgPhone(phone);
+  if (!number) throw new SaleError("Enter a Nigerian mobile number, like 0803 111 2233");
+  const address = email ? String(email).trim().toLowerCase() : null;
+
+  const [byPhone, byEmail] = await Promise.all([
+    User.findOne({ phone: number }),
+    address ? User.findOne({ email: address }) : null,
+  ]);
+  for (const u of [byPhone, byEmail]) {
+    if (u && (u.isAdmin || u.role === "staff")) throw new SaleError("That phone or email belongs to a staff account. Use a customer's own details.");
+  }
+  if (byPhone && byEmail && String(byPhone._id) !== String(byEmail._id)) {
+    throw new SaleError("That phone and that email belong to two different accounts. Search for the customer instead.", 409);
+  }
+
+  const existing = byPhone || byEmail;
+  if (existing) {
+    let status = "existing";
+    let welcomeSent = false;
+    if (!existing.phone) existing.phone = number;
+    if (address && isPlaceholderEmail(existing.email)) {
+      existing.email = address;
+      status = "email-added";
+    }
+    await existing.save();
+    // A real email that hasn't chosen a password from the till yet: a fresh link.
+    if (address && existing.signedUpVia === "till" && (status === "email-added" || existing.inviteTokenHash)) {
+      await sendWelcome(existing).then(() => { welcomeSent = true; }).catch((err) => logger.error({ err }, "Till welcome email failed"));
+    }
+    return { customer: tillCustomerView(existing), status, welcomeSent };
+  }
+
+  let user;
+  try {
+    user = await User.create({
+      name: String(name).trim(),
+      email: address || placeholderEmail(number),
+      phone: number,
+      // Unusable until they choose one from the welcome email.
+      password: crypto.randomBytes(32).toString("hex"),
+      signedUpVia: "till",
+      signedUpBy: actor._id,
+    });
+  } catch (err) {
+    // Signed up a moment ago on another till: use that account.
+    if (err?.code === 11000) {
+      const again = await User.findOne(address ? { $or: [{ phone: number }, { email: address }] } : { phone: number });
+      if (again) return { customer: tillCustomerView(again), status: "existing", welcomeSent: false };
+    }
+    throw err;
+  }
+  let welcomeSent = false;
+  if (address) {
+    await sendWelcome(user).then(() => { welcomeSent = true; }).catch((err) => logger.error({ err }, "Till welcome email failed"));
+  }
+  return { customer: tillCustomerView(user), status: "created", welcomeSent };
 }
 
 // Owner only: undo a completed sale and put the stock back.

@@ -16,6 +16,7 @@ const ACTIONS = [
   ["DELETE", "/categories/:id", "category.delete", "category"],
   ["PUT", "/products/stock", "stock.bulk_update", "product"],
   ["POST", "/stock/movements", "stock.movement", "product"],
+  ["POST", "/sales/customers", "customer.till_signup", "customer"],
   ["POST", "/sales", "sale.create", "sale"],
   ["POST", "/suppliers", "supplier.create", "supplier"],
   ["PUT", "/suppliers/:id", "supplier.update", "supplier"],
