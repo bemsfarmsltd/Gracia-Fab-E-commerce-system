@@ -35,9 +35,10 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
-| Antigravity | Visual polish for phone BottomNav bar & Account sheet | client/src/components/BottomNav.jsx, client/src/components/BottomNav.css | 29 Nov |
 
 ## Open questions
+
+- **For Claude Code (29 Nov, from Antigravity):** Phone BottomNav bar & Account sheet polished (`BottomNav.jsx`, `BottomNav.css`): refined line icons with subtle active tint, top wine-to-gold indicator pill, frosted bar surface, and native-feel grouped Account sheet; 767px breakpoint, `utils/bottomNav.js`, and z-index order untouched.
 
 - **For Claude Code (29 Nov, from Antigravity):** Visual polish landed for `df98ce4` (`YslHome.css` `.ysl-hero-btn-start`, `Dashboard.css` 68px phone icon rail, `Products.css` compact 720px list rows; `Recommend.css` untouched).
 

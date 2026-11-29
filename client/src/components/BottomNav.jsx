@@ -11,19 +11,64 @@ import "./BottomNav.css";
 // bottom. Tablets and computers keep the top menu (Navbar.jsx), which hides
 // its ☰ drawer at this width.
 
-
 function Icon({ name }) {
-  // Simple line icons (inherit the text colour), so the bar stays calm.
+  // Refined line icons in a consistent editorial stroke style; active tabs
+  // pick up a subtle tint via .bnav-icon-fill.
   const paths = {
-    home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
-    shop: <><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
-    vanity: <><path d="M12 3.5 13.9 8l4.6.4-3.5 3 1.1 4.6L12 13.6 7.9 16l1.1-4.6-3.5-3L10.1 8z" /><path d="M5 20h14" /></>,
-    account: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
+    home: (
+      <>
+        <path
+          className="bnav-icon-fill"
+          d="M4 10.6 12 3.8l8 6.8V19a2 2 0 0 1-2 2h-3.5v-5.5a2.5 2.5 0 0 0-5 0V21H6a2 2 0 0 1-2-2z"
+        />
+        <path d="M3.2 10.6 12 3.4l8.8 7.2" />
+        <path d="M5 9.8V19a2 2 0 0 0 2 2h3v-5.2a2 2 0 0 1 4 0V21h3a2 2 0 0 0 2-2V9.8" />
+      </>
+    ),
+    shop: (
+      <>
+        <path
+          className="bnav-icon-fill"
+          d="M5.4 8.5h13.2l1 10.3a2 2 0 0 1-2 2.2H6.4a2 2 0 0 1-2-2.2z"
+        />
+        <path d="M5.4 8.5h13.2l1 10.3a2 2 0 0 1-2 2.2H6.4a2 2 0 0 1-2-2.2z" />
+        <path d="M9 8.5V6.6a3 3 0 0 1 6 0v1.9" />
+        <path d="M9.2 12a.6.6 0 1 0 0 .01M14.8 12a.6.6 0 1 0 0 .01" />
+      </>
+    ),
+    vanity: (
+      <>
+        <ellipse className="bnav-icon-fill" cx="12" cy="10.2" rx="5.6" ry="6.7" />
+        <ellipse cx="12" cy="10.2" rx="5.6" ry="6.7" />
+        <path d="M12 16.9V20.5M8.2 20.5h7.6" />
+        <path d="M18.8 4.2v2.4M17.6 5.4h2.4" />
+      </>
+    ),
+    account: (
+      <>
+        <circle className="bnav-icon-fill" cx="12" cy="8.2" r="3.8" />
+        <circle cx="12" cy="8.2" r="3.8" />
+        <path d="M4.8 20.5c1.3-3.6 4-5.5 7.2-5.5s5.9 1.9 7.2 5.5" />
+      </>
+    ),
   };
   return (
-    <svg className="bnav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {paths[name]}
-    </svg>
+    <span className="bnav-icon-wrap" aria-hidden="true">
+      <svg
+        className="bnav-icon"
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {paths[name]}
+      </svg>
+    </span>
   );
 }
 
@@ -58,7 +103,9 @@ function AccountSheet({ open, onClose }) {
       <button type="button" className="bnav-backdrop" aria-label="Close account menu" onClick={onClose} />
       <div className="bnav-sheet" role="dialog" aria-modal="true" aria-labelledby="bnav-sheet-title" ref={panelRef}>
         <span className="bnav-handle" aria-hidden="true" />
-        <h2 id="bnav-sheet-title" className="bnav-sheet-title">{user ? `Hi, ${firstName}` : "Your account"}</h2>
+        <header className="bnav-sheet-header">
+          <h2 id="bnav-sheet-title" className="bnav-sheet-title">{user ? `Hi, ${firstName}` : "Your account"}</h2>
+        </header>
         {user ? (
           <nav className="bnav-sheet-links" aria-label="Account">
             <Link to="/dashboard" onClick={go}>My Account</Link>
