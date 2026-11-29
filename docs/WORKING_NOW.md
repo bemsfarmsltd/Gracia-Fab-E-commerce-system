@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Antigravity | Visual polish for phone BottomNav bar & Account sheet | client/src/components/BottomNav.jsx, client/src/components/BottomNav.css | 29 Nov |
 
 ## Open questions
 
