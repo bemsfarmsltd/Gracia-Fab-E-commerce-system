@@ -22,7 +22,7 @@ Checked live 29 Nov: database connected; **payments still off** (Monnify keys mi
 **P1: soon**
 - [ ] **AI keys rejected** (`YOU`/AI automator): chat 503, Routine Generator 500, AI Advisor falls back to rule-based picks. Hostinger's app log names the reason (invalid key, quota or retired model). See the AI briefing doc.
 - [ ] **WhatsApp updates off** (`YOU`): add the three `TWILIO_*` settings on Hostinger.
-- [ ] **Google sign-in on the new domain** (`YOU`): add `https://graciafab.com` and `https://www.graciafab.com` to the Google OAuth client's allowed origins, then try "Continue with Google".
+- [ ] **Google sign-in on the new domain** (`YOU`): `https://graciafab.com` added (owner, 30 Nov). Also add `https://www.graciafab.com` (the address the site actually runs on) to the Google OAuth client's allowed origins, then try "Continue with Google" on www.graciafab.com/login.
 - [ ] **MD: enter cost prices** for stock already on the shelf (Suppliers & Costs → Costs & margins), or profit is incomplete.
 - [ ] **MD: sort products into categories** (Categories → Sort products into categories). Until then shoppers can filter by department only.
 - [ ] **Uptime monitor** (`YOU`): UptimeRobot (free) on `https://api.graciafab.com/health` every 5 min. It alerts on outages and keeps the API process awake for the hourly unpaid-order cleanup and the 10:00 marketing emails.
