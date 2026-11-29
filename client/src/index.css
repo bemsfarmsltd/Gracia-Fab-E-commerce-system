@@ -134,7 +134,20 @@
 /* ═══════════════════════════════════════
    BASE
 ═══════════════════════════════════════ */
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  /* Stop iPhones and iPads enlarging text on their own (it pushed some rows
+     wider than the screen on an iPad Pro). Pinch-zoom still works. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Nothing can make the page scroll sideways (e.g. cards sliding in from
+     the side as they animate). "clip", not "hidden", so sticky headers
+     keep working. */
+  overflow-x: clip;
+}
+body {
+  overflow-x: clip;
+}
 
 /* Visually hidden but still reachable by screen readers — use for a
    page's semantic <h1> when the visual design has no room for one. */

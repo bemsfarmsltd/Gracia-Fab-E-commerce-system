@@ -302,7 +302,7 @@
 
 .skin-products-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.2rem;
 }
@@ -404,7 +404,7 @@
   .skin-detector { padding: 1rem; }
   .skin-result-top { grid-template-columns: 1fr; }
   .skin-result-photo { max-width: 220px; margin: 0 auto; }
-  .skin-products-grid { grid-template-columns: repeat(2, 1fr); }
+  .skin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skin-result-actions { flex-direction: column; }
   .skin-btn-retry, .skin-btn-shop { width: 100%; text-align: center; }
 }

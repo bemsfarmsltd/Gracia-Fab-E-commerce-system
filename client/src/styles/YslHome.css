@@ -442,7 +442,7 @@
   max-width: 1320px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -509,7 +509,7 @@
 
 .ysl-triad-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2rem;
   max-width: 1320px;
   margin: 0 auto;
@@ -670,7 +670,7 @@
     padding: 3.5rem 2rem;
   }
   .ysl-triad-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -780,7 +780,7 @@
 /* Left: 4-Item Grid */
 .ysl-new-items-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -1576,7 +1576,7 @@
 /* 4-Pillar Perks Strip */
 .ysl-promo-perks-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
   max-width: 1320px;
   margin: 0 auto;
@@ -1647,7 +1647,7 @@
   }
 
   .ysl-promo-perks-strip {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.75rem;
   }
 }
@@ -1774,7 +1774,7 @@
 
 .ysl-undertone-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2rem;
   margin-bottom: 3rem;
 }
@@ -2035,7 +2035,7 @@
 
 @media (max-width: 900px) {
   .ysl-trust-strip-inner {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ysl-undertone-cards-grid {
     grid-template-columns: 1fr;
@@ -2842,7 +2842,7 @@
 
 .ysl-strawberry-notes-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 2.8rem;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
@@ -2927,7 +2927,7 @@
 
 .ysl-carousel-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -3660,7 +3660,7 @@
 
 .ysl-store-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
   margin-bottom: 3rem;
 }
@@ -3777,10 +3777,21 @@
   transform: translateX(3px);
 }
 
-@media (max-width: 1024px) {
+/* Tablets, including the iPad Pro 13" (1032px upright): two cards a row. */
+@media (max-width: 1180px) {
   .ysl-store-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* The booking buttons sit centred, in line with the buttons below them. */
+.ysl-store-section .booking-options {
+  margin: 0 auto 1.75rem;
+  align-items: center;
+  text-align: center;
+}
+.ysl-store-section .booking-buttons {
+  justify-content: center;
 }
 
 @media (max-width: 600px) {
@@ -3806,7 +3817,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 @media (max-width: 1100px) {
   .ysl-carousel-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ysl-community-col.offset {

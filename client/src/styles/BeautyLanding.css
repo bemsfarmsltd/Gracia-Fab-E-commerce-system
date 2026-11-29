@@ -78,7 +78,7 @@
 
 .landing-products-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.2rem;
 }
 
@@ -190,7 +190,7 @@
 @media (max-width: 820px) {
   .landing-hero { padding: 3rem 1.5rem 2rem; }
   .landing-products { padding: 2.5rem 1.5rem; }
-  .landing-products-grid { grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+  .landing-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
   .landing-tips { padding: 2.5rem 1.5rem; }
   .landing-faq { padding: 2.5rem 1.5rem; }
   .landing-bottom-cta { padding: 3rem 1.5rem; }

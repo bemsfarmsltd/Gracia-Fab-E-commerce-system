@@ -595,3 +595,27 @@
     display: none !important;
   }
 }
+
+/* Touch tablets up to 1180px (iPad Pro 13" upright, every other iPad
+   sideways) get the tablet header: logo, cart and the ☰ side menu, like
+   tablets under 900px. Laptops at these widths keep their links. */
+@media (max-width: 1180px) and (hover: none) and (pointer: coarse) {
+  .ysl-subbar-left { display: none; }
+  .ysl-search-pill-btn { display: none; }
+  .ysl-mobile-toggle { display: inline-flex; }
+  .ysl-subbar-right .ysl-sub-link:not(.ysl-cart-utility-btn) { display: none; }
+  .ysl-subbar { padding: 0.65rem 1.25rem; }
+  .ysl-subbar-right { gap: 0.5rem; }
+  .ysl-cart-utility-btn {
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Desktop link labels stay on one line. */
+.ysl-cat-link,
+.ysl-sub-link {
+  white-space: nowrap;
+}
