@@ -8,7 +8,7 @@ Since the first audits: the site moved to **Hostinger** (graciafab.com, api.grac
 
 27–28 Nov: shop-till sales in the Overview and Sales pages (with a shop-sales spreadsheet); fixed **Create product failing with "Validation failed"** (the Products screen sent tags as a list); **MD-managed departments and categories** (new admin Categories screen, shop filter, starter list live); **loyalty points for shop sales**; MD guide v6.
 
-Checked live 28 Nov: database connected; **payments still off** (Monnify keys missing); **17 of 82 products buyable**; **1 of 82 sorted into a category**; AI recommendations still fall back to the rule-based answers (keys rejected); WhatsApp (Twilio) not set; `/health` still says `version: dev`.
+Checked live 28 Nov: database connected; **payments still off** (Monnify keys missing); **17 of 82 products buyable**; **1 of 82 sorted into a category**; AI recommendations still fall back to the rule-based answers (keys rejected); WhatsApp (Twilio) not set; `/health` now shows the live commit.
 
 **P0: before taking real online orders**
 - [ ] **Monnify keys on Hostinger** (`YOU`/COO): `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY`, `MONNIFY_CONTRACT_CODE`; webhook URL `https://api.graciafab.com/api/webhooks/monnify` in the Monnify dashboard; then one real small test payment with CC watching.
@@ -29,7 +29,7 @@ Checked live 28 Nov: database connected; **payments still off** (Monnify keys mi
 **P2: improvements CC can do next (ask)**
 - [x] Shop-till sales in the Overview and Sales pages (28 Nov).
 - [x] Loyalty points for shop sales (28 Nov): staff pick the customer's account at the till.
-- [ ] Show the deployed commit on `/health` (set `APP_VERSION` at build on Hostinger) so a deploy can be confirmed.
+- [x] Show the deployed commit (29 Nov): `/health` (`version`, `startedAt`) and `www.graciafab.com/version.json`; no setting needed. See DEPLOYMENT.md → "Which version is live?"
 - [ ] Teach the AI search and advisor the new departments and categories (they still know only skincare, haircare, wig, bridal). Worth doing with the AI-keys fix.
 - [ ] Home page and footer links for the new departments (Body care, Fragrance) once products are sorted (`AG`).
 - [ ] Shop loyalty for walk-in customers with no account: a quick sign-up at the till (name + phone), if the MD wants it.
