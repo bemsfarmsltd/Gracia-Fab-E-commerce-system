@@ -35,7 +35,6 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
-| Claude (gracia-fab) | Deployed commit on /health and the website (version.json) | server/app.js, server/utils/appVersion.js, client/vite.config.js, docs/DEPLOYMENT.md | 29 Nov |
 
 ## Open questions
 

@@ -18,6 +18,15 @@ Open `https://api.graciafab.com/health`. It shows, as true/false only (never the
 - `missingRequired`: what still has to be added. Empty = done.
 - `status`: `healthy` only when the database is connected and nothing required is missing; otherwise `degraded`.
 
+## Which version is live?
+
+After pushing to `main` (and CI passing), check both halves of the deploy against `git log -1 --format=%h`:
+
+- **API:** `https://api.graciafab.com/health` → `version` (short commit), `commit`, `branch`, `startedAt` (when this deploy started) and `versionSource`.
+- **Website:** `https://www.graciafab.com/version.json` → `version`, `commit`, `builtAt`. Every page also carries `<meta name="app-version">`.
+
+Both read the commit from the git checkout Hostinger deploys from (`server/utils/appVersion.js`, `client/scripts/version.js`); no setting is needed. If `versionSource` is `"unknown"` (version `dev`), Hostinger didn't keep the `.git` folder: then set `APP_VERSION` in its build or start command from the commit (for example `APP_VERSION=$(git rev-parse HEAD)`), not as a fixed value.
+
 ## API settings (Hostinger → api.graciafab.com → Node.js app → Environment variables)
 
 Copy the values from the old Render service (Environment tab) where it still exists; it's the same project, same values, unless marked "new".
@@ -38,7 +47,7 @@ Never paste these into chat, code or documents. After saving, restart the app.
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | for WhatsApp | Twilio console |
 | `SENTRY_DSN` | optional | Sentry project `gracia-fab-server` |
 | `UNSUBSCRIBE_SECRET` | optional | falls back to `JWT_SECRET` |
-| `APP_VERSION` | optional | commit being deployed, shown as `version` in /health |
+| `APP_VERSION` | not needed | only if /health shows `versionSource: "unknown"` (see "Which version is live?"); a fixed value goes stale on the next deploy |
 
 `PORT` is set by Hostinger; don't add it.
 

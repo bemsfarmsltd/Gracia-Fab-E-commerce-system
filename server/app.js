@@ -31,6 +31,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { geminiModel, groqModel, STORE_FACTS } from "./config/ai.js";
 import { settingsReport } from "./config/settingsCheck.js";
+import { APP_VERSION } from "./utils/appVersion.js";
+
+// When this process started, i.e. when the running deploy went live.
+const STARTED_AT = new Date().toISOString();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -413,8 +417,13 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
     uptime: Math.floor(process.uptime()),
     environment: process.env.NODE_ENV,
-    // Deployed commit, to confirm what is live. Set APP_VERSION on the host.
-    version: (process.env.APP_VERSION || process.env.RENDER_GIT_COMMIT || "dev").slice(0, 7),
+    // Deployed commit, to confirm what is live (utils/appVersion.js).
+    // versionSource: "setting", "git" or "unknown" (then version is "dev").
+    version: APP_VERSION.version,
+    commit: APP_VERSION.commit,
+    branch: APP_VERSION.branch,
+    versionSource: APP_VERSION.source,
+    startedAt: STARTED_AT,
     ...report,
   });
 });

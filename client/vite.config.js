@@ -1,8 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { buildVersion } from "./scripts/version.js";
 
 // The public site address: VITE_SITE_URL on Vercel (https://graciafab.com once
 // the domain is connected). Fills %SITE_URL% in index.html and writes
@@ -21,6 +21,9 @@ Sitemap: ${site}/sitemap.xml
 
 function siteUrlPlugin() {
   let site = DEFAULT_SITE_URL;
+  // The commit being built (scripts/version.js), for the app-version tag and
+  // /version.json, so a deploy can be confirmed.
+  const version = buildVersion();
   return {
     name: "gracia-site-url",
     configResolved(config) {
@@ -30,11 +33,11 @@ function siteUrlPlugin() {
           : DEFAULT_SITE_URL;
       site = (config.env.VITE_SITE_URL || defaultUrl).replace(/\/+$/, "");
     },
-    // %APP_VERSION%: the deployed commit (Vercel sets VERCEL_GIT_COMMIT_SHA at build).
+    // %APP_VERSION%: the commit being built.
     transformIndexHtml: (html) =>
       html
         .replaceAll("%SITE_URL%", site)
-        .replaceAll("%APP_VERSION%", (process.env.VERCEL_GIT_COMMIT_SHA || "dev").slice(0, 7)),
+        .replaceAll("%APP_VERSION%", version.version),
     configureServer(server) {
       server.middlewares.use("/robots.txt", (_req, res) => {
         res.setHeader("Content-Type", "text/plain");
@@ -43,6 +46,8 @@ function siteUrlPlugin() {
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "robots.txt", source: ROBOTS(site) });
+      this.emitFile({ type: "asset", fileName: "version.json", source: `${JSON.stringify(version, null, 2)}
+` });
     },
   };
 }
