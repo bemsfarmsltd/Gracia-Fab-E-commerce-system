@@ -41,7 +41,7 @@ export const shopSteps = (user) => [
     target: ['[data-tour="account"]', '[data-tour="menu"]'],
     title: user ? "Your Vanity" : "Your own space",
     body: user
-      ? <p>Your orders, saved items and beauty profile live in <strong>My Vanity</strong>. You earn 1 loyalty point for every ₦100 you spend; 100 points take ₦500 off.</p>
+      ? <p>Your orders, saved items and beauty profile live in <strong>My Vanity</strong>. You earn 1 loyalty point for every ₦100 you spend; 100 points take ₦500 off at checkout or at our store till.</p>
       : <p>Create a free account to save favourites, track orders and keep your beauty profile in <strong>My Vanity</strong>. You earn 1 loyalty point for every ₦100 you spend.</p>,
   },
   {

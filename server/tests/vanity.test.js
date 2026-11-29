@@ -187,6 +187,6 @@ describe("loyalty wording", () => {
     const res = await request(app).get("/api/loyalty").set(me);
     const text = Object.values(res.body.tierBenefits).join(" ");
     expect(text).not.toMatch(/free delivery|priority|VIP|early access|% back/i);
-    expect(res.body.tierBenefits.bronze).toBe("Earn 1 point for every ₦100 you spend · 100 points = ₦500 off");
+    expect(res.body.tierBenefits.bronze).toBe("Earn 1 point for every ₦100 you spend · 100 points = ₦500 off at checkout or at the store till");
   });
 });

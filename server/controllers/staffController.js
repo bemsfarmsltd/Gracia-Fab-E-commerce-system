@@ -129,7 +129,7 @@ export const setPasswordFromInvite = async (req, res) => {
     const { token, password } = req.body;
     const user = await User.findOne({ inviteTokenHash: hash(token) });
     if (!user || !user.inviteExpiresAt || user.inviteExpiresAt < new Date()) {
-      return res.status(400).json({ message: "This link has expired or was already used. Ask the owner to send a new one." });
+      return res.status(400).json({ message: "This link has expired or was already used. Ask for a new one (staff: from the owner; customers: Forgot password, or at the store)." });
     }
     user.password = password; // hashed by the model
     user.inviteTokenHash = undefined;

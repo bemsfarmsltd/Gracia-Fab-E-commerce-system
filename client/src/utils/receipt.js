@@ -25,7 +25,9 @@ export function receiptText(sale) {
     ...sale.items.map((i) => `${i.quantity} × ${i.name}: ${naira(i.lineTotal)}`),
     "",
   ];
-  if (sale.discount > 0) lines.push(`Subtotal: ${naira(sale.subtotal)}`, `Discount: −${naira(sale.discount)}`);
+  if (sale.discount > 0 || sale.pointsDiscount > 0) lines.push(`Subtotal: ${naira(sale.subtotal)}`);
+  if (sale.discount > 0) lines.push(`Discount: −${naira(sale.discount)}`);
+  if (sale.pointsDiscount > 0) lines.push(`Points spent (${sale.pointsRedeemed}): −${naira(sale.pointsDiscount)}`);
   lines.push(`Total: ${naira(sale.total)}`, `Paid by ${PAYMENT_LABELS[sale.paymentMethod] || sale.paymentMethod}`);
   if (sale.paymentMethod === "cash" && sale.change > 0) lines.push(`Change: ${naira(sale.change)}`);
   if (sale.pointsAwarded > 0) {

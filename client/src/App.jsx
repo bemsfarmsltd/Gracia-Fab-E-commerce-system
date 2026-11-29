@@ -36,6 +36,7 @@ import "./styles/motion.css";
 const Register = lazyWithReload(() => import("./pages/Register"));
 const VerifyCode = lazyWithReload(() => import("./pages/VerifyCode"));
 const SetPassword = lazyWithReload(() => import("./pages/SetPassword"));
+const ForgotPassword = lazyWithReload(() => import("./pages/ForgotPassword"));
 const About = lazyWithReload(() => import("./pages/About"));
 const Contact = lazyWithReload(() => import("./pages/Contact"));
 const Recommend = lazyWithReload(() => import("./pages/Recommend"));
@@ -181,6 +182,7 @@ function App() {
         />
         {/* A customer signed up at the store chooses a password from the welcome email. */}
         <Route path="/set-password" element={<SetPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route
           path="/register"
           element={

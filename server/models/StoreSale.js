@@ -33,6 +33,10 @@ const storeSaleSchema = new mongoose.Schema(
     // same as online (services/loyaltyPoints.js). Voiding takes them back.
     customer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     pointsAwarded: { type: Number, default: 0 },
+    // Points the customer spent on this sale (100 points = ₦500 off, after
+    // any discount). Voiding gives them back.
+    pointsRedeemed: { type: Number, default: 0 },
+    pointsDiscount: { type: Number, default: 0 },
     note: String,
     soldBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     soldByName: String,

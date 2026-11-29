@@ -314,6 +314,27 @@ export const emailTemplates = {
     }),
   }),
 
+  // "Forgot password": a one-time link to choose a new password.
+  passwordReset: (name, link) => ({
+    subject: "Choose a new Gracia Fab password",
+    html: emailShell({
+      headline: "Choose a New Password",
+      reason: "You're receiving this because someone asked to reset the password for your Gracia Fab account.",
+      cta: { label: "Choose a new password", url: link },
+      content: `
+        <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #241310;">
+          Hi <strong style="color: #7A2432;">${escapeHtml(name)}</strong>,
+        </p>
+        <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #3A241E;">
+          Use the button below to choose a new password for your Gracia Fab account. Your loyalty points and orders stay as they are.
+        </p>
+        <p style="margin: 0 0 0 0; font-size: 13px; line-height: 1.5; color: #6E4F45;">
+          The link works once and expires in 1 hour. If you didn't ask for this, you can ignore this email: your password won't change.
+        </p>
+      `,
+    }),
+  }),
+
   // A walk-in customer signed up at the till: choose a password to see points online.
   customerWelcome: (name, link) => ({
     subject: "Your Gracia Fab account is ready",

@@ -55,6 +55,10 @@ const orderSchema = new mongoose.Schema(
     // Voucher applied at checkout; `discount` comes off itemsPrice.
     voucher: { code: String, discount: Number },
     discount: { type: Number, default: 0, min: 0 },
+    // Loyalty points spent on this order (100 points = ₦500), taken when the
+    // order is placed and given back if it's cancelled (services/loyaltyPoints.js).
+    pointsRedeemed: { type: Number, default: 0, min: 0 },
+    pointsDiscount: { type: Number, default: 0, min: 0 },
     deliveryPrice: { type: Number, required: true },
     totalPrice: { type: Number, required: true },
     isPaid: { type: Boolean, default: false },

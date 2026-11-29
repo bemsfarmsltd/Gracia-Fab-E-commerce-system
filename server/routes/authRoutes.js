@@ -4,6 +4,7 @@ import {
 } from '../controllers/authController.js'
 import { googleLogin, facebookLogin } from '../controllers/oauthController.js'
 import { setPasswordFromInvite } from '../controllers/staffController.js'
+import { requestPasswordReset } from '../controllers/passwordResetController.js'
 import { setPasswordSchema } from '../validators/staffValidators.js'
 import protect from '../middleware/authMiddleware.js'
 import validate from '../middleware/validate.js'
@@ -15,6 +16,7 @@ import {
   updateProfileSchema,
   googleLoginSchema,
   facebookLoginSchema,
+  forgotPasswordSchema,
 } from '../validators/authValidators.js'
 
 const router = express.Router()
@@ -30,5 +32,6 @@ router.post('/google', validate(googleLoginSchema), googleLogin)
 router.post('/facebook', validate(facebookLoginSchema), facebookLogin)
 // A new staff member chooses a password from their invite link.
 router.post('/set-password', validate(setPasswordSchema), setPasswordFromInvite)
+router.post('/forgot-password', validate(forgotPasswordSchema), requestPasswordReset)
 
 export default router

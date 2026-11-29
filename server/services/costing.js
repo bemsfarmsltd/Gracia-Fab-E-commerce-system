@@ -166,9 +166,10 @@ export async function profitReport({ from, to }) {
 
   // Discounts are given on whole orders/sales, not per product.
   const [orderDiscounts, shopDiscounts] = await Promise.all([
-    Order.aggregate([{ $match: { isPaid: true, status: { $ne: "cancelled" }, paidAt: { $gte: from, $lte: to } } }, { $group: { _id: null, d: { $sum: "$discount" } } }]),
-    StoreSale.aggregate([{ $match: { status: "completed", createdAt: { $gte: from, $lte: to } } }, { $group: { _id: null, d: { $sum: "$discount" } } }]),
+    Order.aggregate([{ $match: { isPaid: true, status: { $ne: "cancelled" }, paidAt: { $gte: from, $lte: to } } }, { $group: { _id: null, d: { $sum: { $add: [{ $ifNull: ["$discount", 0] }, { $ifNull: ["$pointsDiscount", 0] }] } } } }]),
+    StoreSale.aggregate([{ $match: { status: "completed", createdAt: { $gte: from, $lte: to } } }, { $group: { _id: null, d: { $sum: { $add: [{ $ifNull: ["$discount", 0] }, { $ifNull: ["$pointsDiscount", 0] }] } } } }]),
   ]);
+  // Vouchers, till discounts and loyalty points spent.
   const discounts = (orderDiscounts[0]?.d || 0) + (shopDiscounts[0]?.d || 0);
   const revenue = products.reduce((t, p) => t + p.revenue, 0);
   const cost = products.reduce((t, p) => t + p.cost, 0);

@@ -11,6 +11,8 @@ import GraciaLogo from "../components/GraciaLogo";
 export default function SetPassword() {
   const [params] = useSearchParams();
   const [token] = useState(() => params.get("token") || "");
+  // From "Forgot password" rather than the welcome email.
+  const isReset = params.get("reset") === "1";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,11 @@ export default function SetPassword() {
         body: JSON.stringify({ token, password }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 400) throw new Error("This link has expired or was already used. Ask at the store and we'll send you a new one.");
+      if (res.status === 400) {
+        throw new Error(isReset
+          ? "This link has expired or was already used. Ask for a new one from Forgot password."
+          : "This link has expired or was already used. Ask at the store and we'll send you a new one.");
+      }
       if (!res.ok) throw new Error(data.message || "Couldn't set your password. Please try again.");
       setDoneEmail(data.email || "");
     } catch (err) {
@@ -48,9 +54,13 @@ export default function SetPassword() {
           <GraciaLogo size="lg" variant="editorial" />
         </Link>
 
-        <h1 className="auth-heading">{doneEmail ? "You're all set" : "Choose your password"}</h1>
+        <h1 className="auth-heading">{doneEmail ? "You're all set" : isReset ? "Choose a new password" : "Choose your password"}</h1>
         <p className="auth-subheading">
-          {doneEmail ? "Sign in to see your loyalty points and shop online." : "For the account you made at our store."}
+          {doneEmail
+            ? "Sign in to see your loyalty points and shop online."
+            : isReset
+              ? "For your Gracia Fab account."
+              : "For the account you made at our store."}
         </p>
 
         {doneEmail ? (

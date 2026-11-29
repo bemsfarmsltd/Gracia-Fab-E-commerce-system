@@ -16,6 +16,7 @@ Disallow: /checkout
 Disallow: /cart
 Disallow: /my-orders
 Disallow: /set-password
+Disallow: /forgot-password
 
 Sitemap: ${site}/sitemap.xml
 `;

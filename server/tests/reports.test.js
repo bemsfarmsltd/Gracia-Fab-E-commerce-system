@@ -206,7 +206,7 @@ describe("order CSV export", () => {
     expect(rows[1]).toMatch(/,No,/);
     expect(rows[2]).toContain('"Serum, 30ml x2"');
     expect(rows[2]).toContain("bisi@example.com");
-    expect(rows[2]).toContain(",BEAUTY20,2000,2500,20500,Yes,2026-11-10 11:00,CARD,MNFY|42,processing,");
+    expect(rows[2]).toContain(",BEAUTY20,2000,0,0,2500,20500,Yes,2026-11-10 11:00,CARD,MNFY|42,processing,");
   });
 
   it("filters by date in Nigerian time and rejects bad dates", async () => {
@@ -239,7 +239,7 @@ describe("order CSV export", () => {
     expect(rows[0]).toMatch(/^Receipt,Sold \(WAT\),Sold by,Items,/);
     expect(rows[1]).toContain(",voided,");
     expect(rows[1]).toContain("Wrong item");
-    expect(rows[2]).toMatch(/^S-0000\d\d,2026-11-10 11:00,Till,Shea Body Butter x1,1,10000,1000,,9000,Bank transfer,TRF-1,Ngozi,,completed/);
+    expect(rows[2]).toMatch(/^S-0000\d\d,2026-11-10 11:00,Till,Shea Body Butter x1,1,10000,1000,,0,0,9000,Bank transfer,TRF-1,Ngozi,,completed/);
 
     expect((await request(app).get("/api/admin/reports/shop-sales/export?from=2026-02-31").set(admin)).status).toBe(400);
     expect((await request(app).get("/api/admin/reports/shop-sales/export")).status).toBe(401);

@@ -7,7 +7,7 @@ import { whatsappQueue, emailQueue, addToQueue } from "../queues/index.js";
 import { emailTemplates } from "./emailService.js";
 import { messages } from "./whatsappService.js";
 import logger from "../utils/logger.js";
-import { purchasePoints, takeBackPoints } from "./loyaltyPoints.js";
+import { purchasePoints, takeBackPoints, returnPoints } from "./loyaltyPoints.js";
 
 export class OrderCancelError extends Error {}
 
@@ -94,6 +94,10 @@ export async function cancelOrder(orderId, { reason, actor } = {}) {
     }
 
     await takeBackPoints(order.user, pointsFor(order), `Order #${shortId(order)} cancelled`);
+  }
+  // Points spent on the order come back, paid or not.
+  if (order.pointsRedeemed > 0) {
+    await returnPoints(order.user, order.pointsRedeemed, `Order #${shortId(order)} cancelled: points returned`);
   }
 
   const id = shortId(order);

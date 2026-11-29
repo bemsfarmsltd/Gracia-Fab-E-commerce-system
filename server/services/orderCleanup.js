@@ -2,6 +2,7 @@ import Order from "../models/Order.js";
 import { confirmOrderPayment } from "./orderPayment.js";
 import { getMonnifyConfig } from "./monnify.js";
 import logger from "../utils/logger.js";
+import { returnPoints } from "./loyaltyPoints.js";
 
 export const UNPAID_ORDER_HOURS = 48;
 export const EXPIRY_REASON = `Not paid within ${UNPAID_ORDER_HOURS} hours`;
@@ -52,7 +53,13 @@ export async function expireUnpaidOrders({ now = new Date(), hours = UNPAID_ORDE
         $push: { statusHistory: { status: "cancelled", note: `Cancelled automatically: ${EXPIRY_REASON.toLowerCase()}.` } },
       },
     );
-    if (updated) result.cancelled += 1;
+    if (updated) {
+      result.cancelled += 1;
+      // Points spent on the unpaid order come back.
+      if (updated.pointsRedeemed > 0) {
+        await returnPoints(updated.user, updated.pointsRedeemed, `Order #${updated._id.toString().slice(-8).toUpperCase()} not paid: points returned`);
+      }
+    }
     else result.skipped += 1;
   }
 

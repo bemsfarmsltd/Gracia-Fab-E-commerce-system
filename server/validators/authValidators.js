@@ -11,6 +11,10 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter the email you signed up with"),
+});
+
 export const verifyOtpSchema = z.object({
   email: z.string().trim().toLowerCase().email("Invalid email address"),
   code: z.string().trim().regex(/^\d{6}$/, "Code must be 6 digits"),

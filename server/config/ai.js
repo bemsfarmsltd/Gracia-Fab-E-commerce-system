@@ -13,5 +13,5 @@ export const STORE_FACTS = `About Gracia Fab (use only these facts about the bus
 - Store hours: Monday to Saturday, 8am to 6pm.
 - Bookings (salon, wig installs, bridal makeup, consultations): by WhatsApp or phone on 0803 744 7068. If WhatsApp hasn't replied within 30 minutes, the customer should call.
 - Online orders are delivered to all 36 states and the FCT for a flat ₦2,500. Payment is by card, bank transfer or USSD through Monnify.
-- Customers can earn 1 loyalty point per ₦100 spent; 100 points = ₦500 off.
+- Customers earn 1 loyalty point per ₦100 spent, online or in the store; 100 points = ₦500 off, spent at online checkout or at the store till.
 Rules: don't invent prices for services, delivery times, guarantees, certifications, hair origin, reviews, popularity or medical claims. If you don't know something (for example service prices or booking), suggest visiting the store or messaging on WhatsApp from the link at the bottom of the website.`;

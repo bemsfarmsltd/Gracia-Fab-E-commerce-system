@@ -197,11 +197,14 @@ export function Receipt({ sale, onVoid, canVoid, onClose }) {
             ))}
           </tbody>
         </table>
+        {(sale.discount > 0 || sale.pointsDiscount > 0) && (
+          <p className="till-receipt-row"><span>Subtotal</span><span>{naira(sale.subtotal)}</span></p>
+        )}
         {sale.discount > 0 && (
-          <>
-            <p className="till-receipt-row"><span>Subtotal</span><span>{naira(sale.subtotal)}</span></p>
-            <p className="till-receipt-row"><span>Discount ({sale.discountReason})</span><span>−{naira(sale.discount)}</span></p>
-          </>
+          <p className="till-receipt-row"><span>Discount ({sale.discountReason})</span><span>−{naira(sale.discount)}</span></p>
+        )}
+        {sale.pointsDiscount > 0 && (
+          <p className="till-receipt-row"><span>Points spent ({sale.pointsRedeemed.toLocaleString("en-NG")})</span><span>−{naira(sale.pointsDiscount)}</span></p>
         )}
         <p className="till-receipt-row till-receipt-total"><span>Total</span><span>{naira(sale.total)}</span></p>
         <p className="till-receipt-row"><span>Paid by</span><span>{PAYMENT_LABELS[sale.paymentMethod] || sale.paymentMethod}</span></p>
@@ -246,8 +249,10 @@ export default function AdminTill({ setAdminError, setAdminNotice }) {
   const [reference, setReference] = useState("");
   const [customer, setCustomer] = useState({ name: "", phone: "" });
   const [loyal, setLoyal] = useState(null); // the customer account earning points
+  const [pointsChoice, setPointsChoice] = useState(0); // points they spend on this sale
   const pickLoyal = (c) => {
     setLoyal(c);
+    setPointsChoice(0);
     // Their name and phone also go on the receipt, unless already typed.
     if (c) setCustomer((prev) => ({ name: prev.name || c.name, phone: prev.phone || c.phone || "" }));
   };
@@ -347,14 +352,20 @@ export default function AdminTill({ setAdminError, setAdminNotice }) {
   const itemCount = cart.reduce((n, l) => n + l.quantity, 0);
   const subtotal = cart.reduce((t, l) => t + l.product.price * l.quantity, 0);
   const discountAmount = options.canDiscount ? Math.min(subtotal, Math.max(0, parseInt(discount.amount, 10) || 0)) : 0;
-  const total = subtotal - discountAmount;
+  // Loyalty points the picked customer spends: 100 points = ₦500, in blocks of
+  // 100, no more than they have or than is left after any discount (the
+  // server checks the same).
+  const maxPoints = loyal ? Math.max(0, Math.min(Math.floor((loyal.points || 0) / 100) * 100, Math.floor((subtotal - discountAmount) / 5 / 100) * 100)) : 0;
+  const pointsToUse = Math.min(pointsChoice, maxPoints);
+  const pointsDiscount = pointsToUse * 5;
+  const total = subtotal - discountAmount - pointsDiscount;
   const cashGiven = parseInt(tendered, 10);
   const change = method === "cash" && cashGiven >= total ? cashGiven - total : null;
   const canComplete = cart.length > 0 && method && (method !== "cash" || cashGiven >= total) && (!discountAmount || discount.reason.trim());
 
   const reset = () => {
     setCart([]); setMethod(""); setTendered(""); setReference("");
-    setCustomer({ name: "", phone: "" }); setLoyal(null); setDiscount({ amount: "", reason: "" }); setSearch("");
+    setCustomer({ name: "", phone: "" }); setLoyal(null); setPointsChoice(0); setDiscount({ amount: "", reason: "" }); setSearch("");
   };
 
   const complete = async () => {
@@ -371,6 +382,7 @@ export default function AdminTill({ setAdminError, setAdminNotice }) {
           ...(customer.name.trim() ? { customerName: customer.name.trim() } : {}),
           ...(customer.phone.trim() ? { customerPhone: customer.phone.trim() } : {}),
           ...(loyal ? { customerId: loyal._id } : {}),
+          ...(loyal && pointsToUse > 0 ? { pointsToRedeem: pointsToUse } : {}),
           ...(discountAmount ? { discount: discountAmount, discountReason: discount.reason.trim() } : {}),
         }),
       });
@@ -498,6 +510,21 @@ export default function AdminTill({ setAdminError, setAdminNotice }) {
         )}
 
         <LoyaltyPicker picked={loyal} onPick={pickLoyal} total={total} />
+
+        {loyal && maxPoints >= 100 && (
+          <label className="till-points-spend">
+            Use {loyal.name}&rsquo;s points
+            <select value={pointsToUse} onChange={(e) => setPointsChoice(Number(e.target.value))}>
+              <option value={0}>Don&rsquo;t use points</option>
+              {Array.from({ length: maxPoints / 100 }, (_, i) => (i + 1) * 100).map((p) => (
+                <option key={p} value={p}>{p.toLocaleString("en-NG")} points · {naira(p * 5)} off</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {pointsDiscount > 0 && (
+          <p className="till-points-line"><span>Points ({pointsToUse.toLocaleString("en-NG")})</span><span>−{naira(pointsDiscount)}</span></p>
+        )}
 
         <details className="till-customer">
           <summary>Customer details (optional, for a WhatsApp receipt)</summary>

@@ -8,7 +8,7 @@ import logger from "../utils/logger.js";
 import User from "../models/User.js";
 import Order from "../models/Order.js";
 import { awardPoints } from "../controllers/loyaltyController.js";
-import { purchasePoints, takeBackPoints } from "./loyaltyPoints.js";
+import { purchasePoints, takeBackPoints, checkRedeem, pointsValue, spendPoints, returnPoints, PointsError } from "./loyaltyPoints.js";
 import crypto from "node:crypto";
 import { sendEmail, emailTemplates } from "./emailService.js";
 import { siteUrl } from "../utils/siteUrl.js";
@@ -45,7 +45,7 @@ export async function createSale(input, actor) {
   // Loyalty: only a customer account (not the owner or staff) earns points.
   let customer = null;
   if (input.customerId) {
-    customer = await User.findOne({ _id: input.customerId, isAdmin: { $ne: true }, role: { $ne: "staff" } }).select("name").lean();
+    customer = await User.findOne({ _id: input.customerId, isAdmin: { $ne: true }, role: { $ne: "staff" } }).select("name loyaltyPoints").lean();
     if (!customer) throw new SaleError("That customer account wasn't found. Search for them again.");
   }
 
@@ -67,7 +67,21 @@ export async function createSale(input, actor) {
 
   const subtotal = lines.reduce((t, l) => t + l.lineTotal, 0);
   if (discount > subtotal) throw new SaleError("The discount is more than the sale");
-  const total = subtotal - discount;
+
+  // Loyalty points the customer spends: their own, in blocks of 100, worth
+  // no more than what's left after any discount.
+  let pointsRedeemed = 0;
+  if (input.pointsToRedeem) {
+    if (!customer) throw new SaleError("Pick the customer's account to use their points");
+    try {
+      pointsRedeemed = checkRedeem(input.pointsToRedeem, customer.loyaltyPoints || 0, subtotal - discount);
+    } catch (err) {
+      if (err instanceof PointsError) throw new SaleError(err.message);
+      throw err;
+    }
+  }
+  const pointsDiscount = pointsValue(pointsRedeemed);
+  const total = subtotal - discount - pointsDiscount;
 
   let tendered;
   let change;
@@ -92,6 +106,8 @@ export async function createSale(input, actor) {
     customerName: customerName || customer?.name || undefined,
     customerPhone: customerPhone || undefined,
     customer: customer?._id,
+    pointsRedeemed,
+    pointsDiscount,
     note: note || undefined,
     soldBy: actor._id,
     soldByName: actor.name,
@@ -114,6 +130,19 @@ export async function createSale(input, actor) {
       throw new SaleError(`Only ${Number(now?.stock) || 0} of "${line.name}" left. It may have just sold online.`, 409);
     }
     taken.push(line);
+  }
+
+  // Take the points (only if the balance still covers them: two tills, or
+  // an online order, could spend them at the same moment). If not, undo.
+  if (pointsRedeemed) {
+    const left = await spendPoints(customer._id, pointsRedeemed, `Spent on shop purchase ${saleNumber(number)}`);
+    if (left === null) {
+      for (const t of taken) {
+        await changeStock({ productId: t.product, change: t.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(number)} not completed: points balance changed`, unitPrice: t.unitPrice });
+      }
+      await StoreSale.deleteOne({ _id: sale._id });
+      throw new SaleError("The customer's points balance has just changed. Search for them again and retry.", 409);
+    }
   }
 
   sale.status = "completed";
@@ -281,6 +310,9 @@ export async function voidSale(id, { reason }, actor) {
   }
   if (sale.customer && sale.pointsAwarded > 0) {
     await takeBackPoints(sale.customer, sale.pointsAwarded, `Shop purchase ${saleNumber(sale.number)} voided`);
+  }
+  if (sale.customer && sale.pointsRedeemed > 0) {
+    await returnPoints(sale.customer, sale.pointsRedeemed, `Shop purchase ${saleNumber(sale.number)} voided: points returned`);
   }
   return sale;
 }

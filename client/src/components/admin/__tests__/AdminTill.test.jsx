@@ -142,6 +142,56 @@ describe("till", () => {
     expect(posted.at(-1)).toMatchObject({ customerId: "u9", customerName: "Amaka Eze", customerPhone: "0809 123 4567" });
   });
 
+  it("offers no points to spend until the customer has 100", async () => {
+    mockApi();
+    render(<AdminTill setAdminError={vi.fn()} setAdminNotice={vi.fn()} />);
+    const shea = await screen.findByRole("button", { name: /Shea Body Butter/ });
+    fireEvent.click(shea);
+    fireEvent.click(shea);
+    // No points to spend until a customer with 100+ is picked.
+    expect(screen.queryByLabelText(/points$/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Loyalty customer/), { target: { value: "ngo" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Ngozi Okafor/ }));
+    // Ngozi has 40 points: below 100, nothing to spend.
+    expect(screen.queryByLabelText(/Use Ngozi Okafor.s points/)).toBeNull();
+  });
+
+  it("spends points for a customer who has enough", async () => {
+    const posted = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, opts = {}) => {
+      if (url.includes("/api/admin/sales/options")) return json(200, OPTIONS);
+      if (url.includes("/api/admin/sales/summary")) return json(200, { byMethod: [], sales: 0, total: 0, units: 0 });
+      if (url.includes("/api/admin/sales/customers")) return json(200, [{ _id: "u2", name: "Bisi Ade", email: null, phone: "0809 000 0000", points: 250, tier: "bronze" }]);
+      if (url.includes("/api/admin/sales") && opts.method === "POST") {
+        posted.push(JSON.parse(opts.body));
+        return json(201, { ...SALE, paymentMethod: "card", change: undefined, customerName: "Bisi Ade", subtotal: 15000, total: 14000, pointsRedeemed: 200, pointsDiscount: 1000, pointsAwarded: 140, customerPoints: 190 });
+      }
+      if (url.includes("/api/admin/sales")) return json(200, { items: [] });
+      if (url.includes("/api/admin/products")) return json(200, PRODUCTS);
+      return json(404, {});
+    });
+    render(<AdminTill setAdminError={vi.fn()} setAdminNotice={vi.fn()} />);
+    const shea = await screen.findByRole("button", { name: /Shea Body Butter/ });
+    fireEvent.click(shea);
+    fireEvent.click(shea);
+    fireEvent.change(screen.getByLabelText(/Loyalty customer/), { target: { value: "bisi" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Bisi Ade/ }));
+
+    const select = screen.getByLabelText(/Use Bisi Ade.s points/);
+    expect([...select.options].map((o) => o.value)).toEqual(["0", "100", "200"]);
+    fireEvent.change(select, { target: { value: "200" } });
+    expect(screen.getByText("Points (200)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Complete sale · ₦14,000/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "POS card" }));
+    fireEvent.click(screen.getByRole("button", { name: /Complete sale/ }));
+    const receipt = await screen.findByLabelText("Receipt S-000007");
+    expect(posted.at(-1)).toMatchObject({ customerId: "u2", pointsToRedeem: 200 });
+    expect(within(receipt).getByText("Points spent (200)")).toBeInTheDocument();
+    expect(within(receipt).getByText("−₦1,000")).toBeInTheDocument();
+    expect(receiptText({ ...SALE, subtotal: 15000, total: 14000, pointsRedeemed: 200, pointsDiscount: 1000 })).toContain("Points spent (200): −₦1,000");
+  });
+
   it("starts the sign-up form with a typed name", async () => {
     mockApi();
     render(<AdminTill setAdminError={vi.fn()} setAdminNotice={vi.fn()} />);

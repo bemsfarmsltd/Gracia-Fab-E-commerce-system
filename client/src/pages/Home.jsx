@@ -482,7 +482,7 @@ function Home({ onCartOpen }) {
                 <span className="promo-eyebrow">✦ GRACIA FAB REWARDS</span>
                 <h3 className="promo-card-heading">Earn Points on Every Order</h3>
                 <p className="promo-card-desc">
-                  Get 1 point for every ₦100 you spend. Every 100 points takes ₦500 off a future order.
+                  Get 1 point for every ₦100 you spend, online or in our store. Every 100 points takes ₦500 off, at checkout or at the store till.
                 </p>
                 <Link to="/my-vanity" className="promo-card-link promo-card-link-gold">
                   <span>See my points</span>

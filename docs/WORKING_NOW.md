@@ -35,7 +35,6 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
-| Claude (gracia-fab) | Spend loyalty points (checkout + till); shop forgot-password | orderController, Order model, orderCancel, orderCleanup, storeSales, loyalty routes, Checkout.jsx, AdminTill.jsx, auth routes, Login.jsx, new ForgotPassword page | 30 Nov |
 
 ## Open questions
 

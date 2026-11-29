@@ -18,6 +18,8 @@ export const createSaleSchema = z.object({
   note: z.string().trim().max(200).optional(),
   // A registered customer picked at the till, to earn loyalty points.
   customerId: z.string().regex(/^[0-9a-f]{24}$/, "Invalid customer").optional(),
+  // Loyalty points the customer spends, in blocks of 100 (needs customerId).
+  pointsToRedeem: z.number().int().nonnegative().max(1_000_000).optional(),
 });
 
 export const voidSaleSchema = z.object({

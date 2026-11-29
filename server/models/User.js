@@ -157,8 +157,10 @@ const userSchema = new mongoose.Schema(
 
         type: {
           type: String,
+          // "redeem": points spent on an order or shop sale.
           // "reversal": points taken back when a paid order is cancelled.
-          enum: ["earn", "redeem", "reversal"],
+          // "returned": spent points given back when that order or sale is cancelled.
+          enum: ["earn", "redeem", "reversal", "returned"],
         },
 
         createdAt: {

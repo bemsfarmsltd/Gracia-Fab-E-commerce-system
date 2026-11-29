@@ -7,7 +7,7 @@
 
 export const VANITY_PATH = "/my-vanity";
 
-const AUTH_PAGES = ["/login", "/register", "/verify-code", "/set-password"];
+const AUTH_PAGES = ["/login", "/register", "/verify-code", "/set-password", "/forgot-password"];
 
 export function safeFrom(from) {
   if (typeof from !== "string") return null;

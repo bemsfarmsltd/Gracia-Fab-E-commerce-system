@@ -17,6 +17,8 @@ import { sendServerError } from "../utils/httpErrors.js";
 import { cancelOrder, markRefunded, OrderCancelError } from "../services/orderCancel.js";
 import { advanceOrderStatus, OrderStatusError } from "../services/orderStatus.js";
 import { naira } from "../utils/activityText.js";
+import User from "../models/User.js";
+import { checkRedeem, pointsValue, spendPoints, returnPoints, PointsError } from "../services/loyaltyPoints.js";
 
 const shortOrderId = (order) => String(order._id).slice(-8).toUpperCase();
 
@@ -26,7 +28,7 @@ export const createOrder = async (req, res) => {
   try {
     // deliveryPrice from the client is deliberately ignored — the server sets
     // the fee, otherwise a tampered request could skip it entirely.
-    const { orderItems, deliveryAddress, voucherCode } = req.body;
+    const { orderItems, deliveryAddress, voucherCode, pointsToRedeem } = req.body;
     const deliveryPrice = DELIVERY_FEE;
 
     // Recalculate prices from database
@@ -111,7 +113,21 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    const totalPrice = itemsPrice - discount + deliveryPrice;
+    // ── LOYALTY POINTS: checked against the balance and capped at what the
+    // items still cost after the voucher (delivery is always paid).
+    let pointsRedeemed = 0;
+    if (pointsToRedeem) {
+      const me = await User.findById(req.user._id).select("loyaltyPoints").lean();
+      try {
+        pointsRedeemed = checkRedeem(pointsToRedeem, me?.loyaltyPoints || 0, itemsPrice - discount);
+      } catch (error) {
+        if (error instanceof PointsError) return res.status(400).json({ message: error.message });
+        throw error;
+      }
+    }
+    const pointsDiscount = pointsValue(pointsRedeemed);
+
+    const totalPrice = itemsPrice - discount - pointsDiscount + deliveryPrice;
 
     // ── CREATE ORDER
     const order = await Order.create({
@@ -127,6 +143,10 @@ export const createOrder = async (req, res) => {
 
       discount,
 
+      pointsRedeemed,
+
+      pointsDiscount,
+
       deliveryPrice,
 
       totalPrice,
@@ -135,6 +155,18 @@ export const createOrder = async (req, res) => {
 
       isPaid: false,
     });
+
+    // Points are taken now, so the customer can't pay a discounted price for
+    // points they've since spent elsewhere. Someone spent them a moment ago:
+    // undo the order. They come back if the order is cancelled, including
+    // the automatic 48-hour cancel of unpaid orders.
+    if (pointsRedeemed) {
+      const left = await spendPoints(req.user._id, pointsRedeemed, `Spent on order #${order._id.toString().slice(-8).toUpperCase()}`);
+      if (left === null) {
+        await Order.deleteOne({ _id: order._id });
+        return res.status(400).json({ message: "Your points balance has changed. Please check it and try again." });
+      }
+    }
 
     // Stock is only checked here, not decremented — it's committed once
     // payment is confirmed (see services/orderPayment.js), so unpaid orders

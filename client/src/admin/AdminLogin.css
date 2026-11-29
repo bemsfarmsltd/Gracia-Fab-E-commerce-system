@@ -363,3 +363,9 @@
     padding: 12px 20px 16px;
   }
 }
+
+/* "Forgot password?" under the password box */
+.admin-login-forgot {
+  display: inline-block; margin-top: 8px; font-size: 0.85rem; font-weight: 600;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+}

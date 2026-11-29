@@ -168,6 +168,7 @@ function Login() {
               autoComplete="current-password"
               required
             />
+            <Link to="/forgot-password" className="auth-forgot-link">Forgot password?</Link>
           </div>
 
           <label className="auth-checkbox-label">

@@ -108,7 +108,7 @@ export const getLoyaltyInfo = async (req, res) => {
       // delivery is always a flat ₦2,500. Add tier perks here only once
       // checkout or support really applies them.
       tierBenefits: Object.fromEntries(
-        ["bronze", "silver", "gold", "platinum"].map((t) => [t, "Earn 1 point for every ₦100 you spend · 100 points = ₦500 off"]),
+        ["bronze", "silver", "gold", "platinum"].map((t) => [t, "Earn 1 point for every ₦100 you spend · 100 points = ₦500 off at checkout or at the store till"]),
       ),
     });
   } catch (err) {
@@ -116,59 +116,3 @@ export const getLoyaltyInfo = async (req, res) => {
   }
 };
 
-// @desc  Redeem points at checkout
-// @route POST /api/loyalty/redeem
-export const redeemPoints = async (req, res) => {
-  const { pointsToRedeem } = req.body;
-
-  // 100 points = ₦500 discount
-  const REDEEM_RATE = 500 / 100;
-
-  try {
-    if (pointsToRedeem < 100) {
-      return res.status(400).json({
-        message: "Minimum redemption is 100 points (= ₦500)",
-      });
-    }
-
-    const discount = pointsToRedeem * REDEEM_RATE;
-
-    // Conditioned on loyaltyPoints >= pointsToRedeem so the check-then-act
-    // is atomic — two concurrent redemptions can't both pass a stale read
-    // and drive the balance negative.
-    const user = await User.findOneAndUpdate(
-      { _id: req.user._id, loyaltyPoints: { $gte: pointsToRedeem } },
-      {
-        $inc: { loyaltyPoints: -pointsToRedeem },
-        $push: {
-          pointsHistory: {
-            points: -pointsToRedeem,
-            reason: `Redeemed for ₦${discount.toLocaleString()} discount`,
-            type: "redeem",
-          },
-        },
-      },
-      { new: true },
-    );
-
-    if (!user) {
-      const existing = await User.findById(req.user._id).select(
-        "loyaltyPoints",
-      );
-      if (!existing) return res.status(404).json({ message: "User not found" });
-      return res.status(400).json({
-        message: `You only have ${existing.loyaltyPoints} points`,
-      });
-    }
-
-    res.json({
-      success: true,
-      pointsRedeemed: pointsToRedeem,
-      discountAmount: discount,
-      remainingPoints: user.loyaltyPoints,
-      message: `✅ Redeemed ${pointsToRedeem} points for ₦${discount.toLocaleString()} off!`,
-    });
-  } catch (err) {
-    return sendServerError(res, err, "loyaltyController error");
-  }
-};

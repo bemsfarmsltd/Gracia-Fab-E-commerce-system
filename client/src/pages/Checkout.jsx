@@ -35,10 +35,27 @@ function Checkout({ onCartOpen }) {
   const [voucherError, setVoucherError] = useState("");
   const [voucherLoading, setVoucherLoading] = useState(false);
 
+  // Loyalty points: 100 points = ₦500 off the items, in blocks of 100 (same
+  // rule as server/services/loyaltyPoints.js, which re-checks it).
+  const [pointsBalance, setPointsBalance] = useState(0);
+  const [pointsChoice, setPointsChoice] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/api/loyalty`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled && data) setPointsBalance(Number(data.points) || 0); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const subtotal = serverTotals?.itemsPrice ?? cartTotal;
   const discount = serverTotals ? serverTotals.discount || 0 : appliedVoucher?.discount || 0;
+  const maxPoints = Math.max(0, Math.min(Math.floor(pointsBalance / 100) * 100, Math.floor((cartTotal - discount) / 5 / 100) * 100));
+  // A voucher applied later can lower the most points usable.
+  const pointsToUse = Math.min(pointsChoice, maxPoints);
+  const pointsDiscount = serverTotals ? serverTotals.pointsDiscount || 0 : pointsToUse * 5;
   const deliveryPrice = serverTotals?.deliveryPrice ?? DELIVERY_ESTIMATE;
-  const totalPrice = serverTotals?.totalPrice ?? cartTotal - discount + deliveryPrice;
+  const totalPrice = serverTotals?.totalPrice ?? cartTotal - discount - pointsDiscount + deliveryPrice;
 
   const [formData, setFormData] = useState({
     fullName: user?.name || "",
@@ -125,6 +142,7 @@ function Checkout({ onCartOpen }) {
         })),
         deliveryAddress: formData,
         ...(appliedVoucher ? { voucherCode: appliedVoucher.code } : {}),
+        ...(pointsToUse > 0 ? { pointsToRedeem: pointsToUse } : {}),
       };
 
       const response = await fetch(`${API_URL}/api/orders`, {
@@ -145,6 +163,8 @@ function Checkout({ onCartOpen }) {
         itemsPrice: data.itemsPrice,
         discount: data.discount || 0,
         voucherCode: data.voucher?.code,
+        pointsRedeemed: data.pointsRedeemed || 0,
+        pointsDiscount: data.pointsDiscount || 0,
         deliveryPrice: data.deliveryPrice,
         totalPrice: data.totalPrice,
       });
@@ -540,6 +560,49 @@ function Checkout({ onCartOpen }) {
               )}
             </div>
 
+            {/* Loyalty points — locked once the order is saved, like the voucher. */}
+            {orderReady ? (
+              serverTotals?.pointsRedeemed > 0 && (
+                <div className="checkout-voucher">
+                  <p className="checkout-voucher-applied">
+                    ★ <strong>{serverTotals.pointsRedeemed.toLocaleString("en-NG")} points</strong> used. If this order isn't paid within 48 hours, they come back to you.
+                  </p>
+                </div>
+              )
+            ) : (
+              pointsBalance > 0 && (
+                <div className="checkout-voucher checkout-points">
+                  <label htmlFor="checkout-points" className="checkout-voucher-label">
+                    Use your points
+                  </label>
+                  {maxPoints >= 100 ? (
+                    <>
+                      <select
+                        id="checkout-points"
+                        className="checkout-points-select"
+                        value={pointsToUse}
+                        onChange={(e) => setPointsChoice(Number(e.target.value))}
+                      >
+                        <option value={0}>Don't use points this time</option>
+                        {Array.from({ length: maxPoints / 100 }, (_, i) => (i + 1) * 100).map((p) => (
+                          <option key={p} value={p}>
+                            {p.toLocaleString("en-NG")} points · {formatPrice(p * 5)} off
+                          </option>
+                        ))}
+                      </select>
+                      <p className="checkout-points-note">
+                        You have {pointsBalance.toLocaleString("en-NG")} points. 100 points = ₦500 off your items.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="checkout-points-note">
+                      You have {pointsBalance.toLocaleString("en-NG")} points. Once you reach 100, you can take ₦500 off.
+                    </p>
+                  )}
+                </div>
+              )
+            )}
+
             <div className="checkout-totals">
               <div className="total-row">
                 <span>Subtotal</span>
@@ -551,6 +614,12 @@ function Checkout({ onCartOpen }) {
                     Discount ({serverTotals?.voucherCode || appliedVoucher?.code})
                   </span>
                   <span>−{formatPrice(discount)}</span>
+                </div>
+              )}
+              {pointsDiscount > 0 && (
+                <div className="total-row total-row-discount">
+                  <span>Points ({(serverTotals?.pointsRedeemed || pointsToUse).toLocaleString("en-NG")})</span>
+                  <span>−{formatPrice(pointsDiscount)}</span>
                 </div>
               )}
               <div className="total-row">

@@ -188,4 +188,43 @@ describe("Checkout", () => {
     expect(JSON.parse(orderCall[1].body).voucherCode).toBe("BEAUTY20");
     expect(screen.getByText(/Voucher/)).toHaveTextContent(/BEAUTY20 applied/);
   });
+
+  it("lets the customer spend points in blocks of 100 and sends them with the order", async () => {
+    window.fetch = vi.fn(async (url, opts = {}) => {
+      if (String(url).endsWith("/api/loyalty")) return { ok: true, json: async () => ({ points: 450 }) };
+      if (String(url).endsWith("/api/orders") && opts.method === "POST") {
+        return { ok: true, json: async () => ({ _id: "order1", itemsPrice: 5000, discount: 0, pointsRedeemed: 400, pointsDiscount: 2000, deliveryPrice: 2500, totalPrice: 5500 }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderCheckout();
+
+    const select = await screen.findByLabelText("Use your points");
+    // 450 points → up to 400 (whole blocks of 100).
+    expect([...select.options].map((o) => o.value)).toEqual(["0", "100", "200", "300", "400"]);
+    expect(screen.getByText(/You have 450 points/)).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: "400" } });
+    expect(screen.getByText("Points (400)")).toBeInTheDocument();
+    expect(screen.getAllByText(/5,500/).length).toBeGreaterThan(0); // ₦5,000 − ₦2,000 + ₦2,500
+
+    fireEvent.change(screen.getByPlaceholderText(/08012345678/i), { target: { value: "08012345678" } });
+    fireEvent.change(screen.getByPlaceholderText(/house number/i), { target: { value: "1 Main St" } });
+    fireEvent.change(screen.getByPlaceholderText(/e.g. umuahia/i), { target: { value: "Umuahia" } });
+    const stateSelect = screen.getAllByRole("combobox").find((el) => el.id !== "checkout-points");
+    fireEvent.change(stateSelect, { target: { value: "Abia" } });
+    fireEvent.click(screen.getByRole("button", { name: /continue to payment/i }));
+
+    await screen.findByRole("heading", { name: /complete payment/i });
+    const orderCall = window.fetch.mock.calls.find(([u, o]) => String(u).endsWith("/api/orders") && o?.method === "POST");
+    expect(JSON.parse(orderCall[1].body).pointsToRedeem).toBe(400);
+    // Locked once the order is saved.
+    expect(screen.getByText(/If this order isn't paid within 48 hours/)).toHaveTextContent(/400 points used/);
+    expect(screen.queryByLabelText("Use your points")).toBeNull();
+  });
+
+  it("explains points below 100 can't be used yet", async () => {
+    window.fetch = vi.fn(async (url) => ({ ok: true, json: async () => (String(url).endsWith("/api/loyalty") ? { points: 60 } : {}) }));
+    renderCheckout();
+    expect(await screen.findByText(/You have 60 points. Once you reach 100/)).toBeInTheDocument();
+  });
 });

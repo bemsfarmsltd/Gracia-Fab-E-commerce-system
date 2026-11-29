@@ -22,6 +22,8 @@ export const createOrderSchema = z.object({
   deliveryPrice: z.number().nonnegative().optional(),
   // Optional discount code; validated and priced on the server.
   voucherCode: z.string().trim().max(30).optional(),
+  // Loyalty points to spend, in blocks of 100 (100 points = ₦500 off).
+  pointsToRedeem: z.number().int().nonnegative().max(1_000_000).optional(),
 });
 
 // The server verifies the reference it generated and stored on the order;

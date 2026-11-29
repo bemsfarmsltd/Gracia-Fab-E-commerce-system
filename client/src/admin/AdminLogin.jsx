@@ -164,6 +164,8 @@ export default function AdminLogin() {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+                {/* The shop's reset page: the link it emails works for staff too. */}
+                <a href="/forgot-password" className="admin-login-forgot">Forgot password?</a>
               </div>
 
               <button type="submit" className="admin-login-btn" disabled={busy}>

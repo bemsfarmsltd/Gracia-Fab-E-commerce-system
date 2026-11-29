@@ -504,3 +504,11 @@
 }
 .checkout-voucher-error { margin: 6px 0 0; color: var(--error); font-size: 0.85rem; }
 .total-row-discount span:last-child { color: var(--success); font-weight: 600; }
+
+/* Loyalty points at checkout */
+.checkout-points-select {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.checkout-points-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.checkout-points-note { margin: 6px 0 0; font-size: 0.82rem; color: var(--text-muted); }
