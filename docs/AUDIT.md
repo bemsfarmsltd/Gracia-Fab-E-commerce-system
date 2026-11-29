@@ -36,6 +36,8 @@ Checked live 29 Nov: database connected; **payments still off** (Monnify keys mi
 - [x] Loyalty points for shop sales (28 Nov): staff pick the customer's account at the till.
 - [x] Show the deployed commit (29 Nov): `/health` (`version`, `startedAt`) and `www.graciafab.com/version.json`; no setting needed. See DEPLOYMENT.md → "Which version is live?"
 - [x] AI search, advisor and chat know the MD's departments and categories (29 Nov), including ones she adds later. Test properly once the AI keys work.
+- [ ] **Loyalty points can't be spent** (`CC`, found 30 Nov). The site, emails, receipts and the MD guide promise "100 points = ₦500 off", but nothing applies it: checkout prices orders from vouchers only, and the unused `POST /api/loyalty/redeem` takes the points without discounting any order. Needs: spend points at online checkout (priced on the server like vouchers, taken at payment, returned on cancel) and at the till; retire the old endpoint.
+- [ ] **No "Forgot password" in the shop** (`CC`, found 29 Nov). A customer who forgets their password can only get back in with Google. Add a reset-by-email link (same one-time link as the till welcome email).
 - [ ] Home page and footer links for the new departments (Body care, Fragrance) once products are sorted (`AG`).
 - [x] Quick customer sign-up at the till (29 Nov): name and phone, email optional (then a link to choose a password at /set-password).
 - [ ] Delete the old personal MongoDB cluster after **24 Dec** (kept as a fallback).
