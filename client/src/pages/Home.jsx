@@ -180,7 +180,7 @@ function Home({ onCartOpen }) {
           {/* One clear next step (owner's call, 30 Nov): the Beauty Advisor.
               The shop is in the menu; the undertone scan is further down. */}
           <div className="ysl-hero-actions">
-            <Link to="/recommend" className="ysl-hero-btn ysl-hero-btn-advisor ysl-hero-btn-start">
+            <Link to="/recommend" className="ysl-hero-btn ysl-hero-btn-advisor ysl-hero-btn-start" data-tour="get-started">
               <span className="ysl-hero-btn-sparkles" aria-hidden="true">
                 <span className="sparkle s1">✦</span>
                 <span className="sparkle s2">✧</span>

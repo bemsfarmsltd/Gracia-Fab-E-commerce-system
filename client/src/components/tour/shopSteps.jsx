@@ -25,7 +25,7 @@ export const shopSteps = (user) => [
   },
   {
     id: "advisor",
-    target: ['[data-tour="nav-recommend"]', '[data-tour="menu"]'],
+    target: ['[data-tour="nav-recommend"]', '[data-tour="menu"]', '[data-tour="get-started"]'],
     title: "Not sure what to choose?",
     body: <p>Our <strong>Beauty Advisor</strong> asks a few questions about your skin, hair and occasion, then suggests products from our shelves.</p>,
   },

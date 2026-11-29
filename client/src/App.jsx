@@ -26,6 +26,7 @@ import NotFound from "./pages/NotFound";
 import AiConciergeChat from "./components/AiConciergeChat";
 import ShopTour from "./components/tour/ShopTour";
 import { startMotion } from "./utils/motion";
+import BottomNav from "./components/BottomNav";
 import { afterLoginPath, shouldOpenAdminOnLaunch } from "./utils/afterLogin";
 import "./styles/motion.css";
 
@@ -309,6 +310,8 @@ function App() {
       </Routes>
       </Suspense>
       </ErrorBoundary>
+      {/* Phones: Home, Shop, Vanity and Account along the bottom. */}
+      <BottomNav />
       <BackToTop />
       <InstallApp appName="Gracia Fab" icon="/icons/icon-192.png" storageKey="gf-install-shop" delay={30000} waitFor={() => window.location.pathname !== "/" || tourSeen(SHOP_TOUR_KEY)} />
       <AiConciergeChat onCartOpen={openCart} />

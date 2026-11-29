@@ -587,3 +587,11 @@
   .ysl-brand-icon { height: 32px; }
   .ysl-brand-text { font-size: 0.75rem; letter-spacing: 0.1em; }
 }
+/* Phones: the bottom bar (BottomNav.jsx) replaces the ☰ menu and its
+   drawer. Tablets (768px and wider) keep them. */
+@media (max-width: 767px) {
+  .ysl-mobile-toggle,
+  .ysl-mobile-drawer {
+    display: none !important;
+  }
+}
