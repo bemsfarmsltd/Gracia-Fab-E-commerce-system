@@ -152,6 +152,10 @@
 .glow-filter-sidebar {
   width: 280px;
   flex-shrink: 0;
+  /* As tall as the products beside it, so the filter panel inside has room
+     to stay in view while you scroll (the row lines items up at the top,
+     which left this column only as tall as the panel: nothing to stick in). */
+  align-self: stretch;
 }
 
 .sidebar-sticky-inner {
