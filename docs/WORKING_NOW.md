@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Claude (gracia-fab) | Phone bottom nav bar (Home, Shop, Vanity, Account) + Account bottom sheet | client/src/components/BottomNav.jsx (new), Navbar.css (phone breakpoint), App.jsx, floating buttons CSS, shopSteps | 30 Nov |
 
 ## Open questions
 
