@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Antigravity | Visual polish for hero CTA, profile icon rail, and phone shop list rows | client/src/styles/YslHome.css, client/src/styles/Dashboard.css, client/src/styles/Products.css | 29 Nov |
 
 ## Open questions
 
