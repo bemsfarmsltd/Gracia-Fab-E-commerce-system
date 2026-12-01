@@ -5,6 +5,9 @@ import mongoose from "mongoose";
 const lineSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+    // The colour delivered, for products with colours.
+    variant: mongoose.Schema.Types.ObjectId,
+    variantName: String,
     name: String,
     quantity: { type: Number, required: true, min: 1 },
     unitCost: { type: Number, required: true, min: 0 }, // whole naira

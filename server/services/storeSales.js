@@ -8,6 +8,7 @@ import logger from "../utils/logger.js";
 import User from "../models/User.js";
 import Order from "../models/Order.js";
 import { awardPoints } from "../controllers/loyaltyController.js";
+import { pickVariant, VariantError } from "./variants.js";
 import { purchasePoints, takeBackPoints, checkRedeem, pointsValue, spendPoints, returnPoints, PointsError } from "./loyaltyPoints.js";
 import crypto from "node:crypto";
 import { sendEmail, emailTemplates } from "./emailService.js";
@@ -35,12 +36,14 @@ export async function createSale(input, actor) {
   if (discount > 0 && !actor.isAdmin) throw new SaleError("Only the owner can give a discount", 403);
   if (discount > 0 && !input.discountReason) throw new SaleError("Say why you're giving a discount");
 
-  // The same product scanned twice becomes one line.
+  // The same product (and colour) scanned twice becomes one line.
   const qtyById = new Map();
-  for (const { productId, quantity } of input.items) {
-    qtyById.set(productId, (qtyById.get(productId) || 0) + quantity);
+  for (const { productId, variantId, quantity } of input.items) {
+    const key = `${productId}:${variantId || ""}`;
+    const prev = qtyById.get(key);
+    qtyById.set(key, { productId, variantId, quantity: (prev?.quantity || 0) + quantity });
   }
-  const products = await Product.find({ _id: { $in: [...qtyById.keys()] } }).select("name price stock").lean();
+  const products = await Product.find({ _id: { $in: [...new Set(input.items.map((i) => i.productId))] } }).select("name price stock image variants").lean();
   const byId = new Map(products.map((p) => [String(p._id), p]));
   // Loyalty: only a customer account (not the owner or staff) earns points.
   let customer = null;
@@ -49,21 +52,40 @@ export async function createSale(input, actor) {
     if (!customer) throw new SaleError("That customer account wasn't found. Search for them again.");
   }
 
-  const missing = [...qtyById.keys()].filter((id) => !byId.has(id));
+  const missing = [...qtyById.values()].map((l) => l.productId).filter((id) => !byId.has(id));
   if (missing.length) throw new SaleError("A product in this sale no longer exists. Remove it and try again.", 400, { missing });
 
-  const lines = [...qtyById].map(([id, quantity]) => {
-    const p = byId.get(id);
-    return { product: p._id, name: p.name, unitPrice: p.price, quantity, lineTotal: p.price * quantity };
+  // Products with colours need one; the price can be the colour's.
+  const lines = [...qtyById.values()].map(({ productId, variantId, quantity }) => {
+    const p = byId.get(productId);
+    let picked;
+    try {
+      picked = pickVariant(p, variantId);
+    } catch (err) {
+      if (err instanceof VariantError) throw new SaleError(err.message);
+      throw err;
+    }
+    const { variant, price } = picked;
+    return {
+      product: p._id,
+      ...(variant ? { variant: variant._id, variantName: variant.name } : {}),
+      name: p.name,
+      unitPrice: price,
+      quantity,
+      lineTotal: price * quantity,
+      _available: Number(variant ? variant.stock : p.stock) || 0,
+    };
   });
-  const short = lines.filter((l) => (Number(byId.get(String(l.product)).stock) || 0) < l.quantity);
+  const label = (l) => (l.variantName ? `"${l.name}" in ${l.variantName}` : `"${l.name}"`);
+  const short = lines.filter((l) => l._available < l.quantity);
   if (short.length) {
     throw new SaleError(
-      short.map((l) => `Only ${Number(byId.get(String(l.product)).stock) || 0} of "${l.name}" left`).join("; "),
+      short.map((l) => `Only ${l._available} of ${label(l)} left`).join("; "),
       400,
-      { short: short.map((l) => ({ product: l.product, name: l.name, available: Number(byId.get(String(l.product)).stock) || 0 })) },
+      { short: short.map((l) => ({ product: l.product, variant: l.variant, name: l.name, available: l._available })) },
     );
   }
+  for (const l of lines) delete l._available;
 
   const subtotal = lines.reduce((t, l) => t + l.lineTotal, 0);
   if (discount > subtotal) throw new SaleError("The discount is more than the sale");
@@ -119,15 +141,16 @@ export async function createSale(input, actor) {
   const taken = [];
   for (const line of lines) {
     const result = await changeStock({
-      productId: line.product, change: -line.quantity, reason: "store_sale", sale: sale._id, actor, note: saleNumber(number), unitPrice: line.unitPrice,
+      productId: line.product, variantId: line.variant, change: -line.quantity, reason: "store_sale", sale: sale._id, actor, note: saleNumber(number), unitPrice: line.unitPrice,
     });
     if (!result) {
       for (const t of taken) {
-        await changeStock({ productId: t.product, change: t.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(number)} not completed: not enough stock`, unitPrice: t.unitPrice });
+        await changeStock({ productId: t.product, variantId: t.variant, change: t.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(number)} not completed: not enough stock`, unitPrice: t.unitPrice });
       }
       await StoreSale.deleteOne({ _id: sale._id });
-      const now = await Product.findById(line.product).select("stock").lean();
-      throw new SaleError(`Only ${Number(now?.stock) || 0} of "${line.name}" left. It may have just sold online.`, 409);
+      const now = await Product.findById(line.product).select("stock variants").lean();
+      const left = line.variant ? (now?.variants || []).find((v) => String(v._id) === String(line.variant))?.stock : now?.stock;
+      throw new SaleError(`Only ${Number(left) || 0} of ${line.variantName ? `"${line.name}" in ${line.variantName}` : `"${line.name}"`} left. It may have just sold online.`, 409);
     }
     taken.push(line);
   }
@@ -138,7 +161,7 @@ export async function createSale(input, actor) {
     const left = await spendPoints(customer._id, pointsRedeemed, `Spent on shop purchase ${saleNumber(number)}`);
     if (left === null) {
       for (const t of taken) {
-        await changeStock({ productId: t.product, change: t.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(number)} not completed: points balance changed`, unitPrice: t.unitPrice });
+        await changeStock({ productId: t.product, variantId: t.variant, change: t.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(number)} not completed: points balance changed`, unitPrice: t.unitPrice });
       }
       await StoreSale.deleteOne({ _id: sale._id });
       throw new SaleError("The customer's points balance has just changed. Search for them again and retry.", 409);
@@ -304,8 +327,13 @@ export async function voidSale(id, { reason }, actor) {
   }
   for (const line of sale.items) {
     // Same cost and price as the sale itself, so the profit report nets to 0.
-    const original = await StockMovement.findOne({ sale: sale._id, product: line.product, reason: "store_sale" }).select("+unitCost").lean();
-    const back = await changeStock({ productId: line.product, change: line.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(sale.number)} voided: ${reason}`, unitPrice: line.unitPrice, unitCost: original?.unitCost });
+    const original = await StockMovement.findOne({ sale: sale._id, product: line.product, ...(line.variant ? { variant: line.variant } : {}), reason: "store_sale" }).select("+unitCost").lean();
+    let back = null;
+    try {
+      back = await changeStock({ productId: line.product, variantId: line.variant || undefined, change: line.quantity, reason: "store_void", sale: sale._id, actor, note: `${saleNumber(sale.number)} voided: ${reason}`, unitPrice: line.unitPrice, unitCost: original?.unitCost });
+    } catch (err) {
+      logger.warn({ err, sale: sale._id, product: line.product }, "Couldn't return stock for a voided sale (colour removed?)");
+    }
     if (!back) logger.error({ sale: sale._id, product: line.product }, "Couldn't return stock for a voided sale (product deleted?)");
   }
   if (sale.customer && sale.pointsAwarded > 0) {

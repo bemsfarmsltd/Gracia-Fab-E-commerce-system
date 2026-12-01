@@ -17,6 +17,7 @@ import { sendServerError } from "../utils/httpErrors.js";
 import { cancelOrder, markRefunded, OrderCancelError } from "../services/orderCancel.js";
 import { advanceOrderStatus, OrderStatusError } from "../services/orderStatus.js";
 import { naira } from "../utils/activityText.js";
+import { pickVariant, VariantError } from "../services/variants.js";
 import User from "../models/User.js";
 import { checkRedeem, pointsValue, spendPoints, returnPoints, PointsError } from "../services/loyaltyPoints.js";
 
@@ -49,6 +50,8 @@ export const createOrder = async (req, res) => {
     // ── STOCK CHECK
     const stockErrors = [];
 
+    // The same product (and colour) twice counts as one, against one shelf.
+    const wanted = new Map();
     for (const item of orderItems) {
       const product = productMap.get(item.product.toString());
 
@@ -62,15 +65,31 @@ export const createOrder = async (req, res) => {
         continue;
       }
 
+      // Products with colours need one; the price and photo can be the colour's.
+      let picked;
+      try {
+        picked = pickVariant(product, item.variant);
+      } catch (error) {
+        if (error instanceof VariantError) { stockErrors.push(error.message); continue; }
+        throw error;
+      }
+      item._picked = picked;
+      const key = `${product._id}:${picked.variant?._id || ""}`;
+      wanted.set(key, { product, picked, quantity: (wanted.get(key)?.quantity || 0) + item.quantity });
+    }
+
+    for (const { product, picked, quantity } of wanted.values()) {
       // A missing stock value means nobody has counted it: treat it as 0.
       // (Don't rely on Mongoose filling in the schema default — lean queries
       // and older documents don't have it.)
-      const available = Number(product.stock) > 0 ? Number(product.stock) : 0;
-      if (available < item.quantity) {
+      const onShelf = picked.variant ? picked.variant.stock : product.stock;
+      const available = Number(onShelf) > 0 ? Number(onShelf) : 0;
+      const label = picked.variant ? `"${product.name}" in ${picked.variant.name}` : `"${product.name}"`;
+      if (available < quantity) {
         stockErrors.push(
           available === 0
-            ? `"${product.name}" is out of stock`
-            : `"${product.name}" only has ${available} left in stock`,
+            ? `${label} is out of stock`
+            : `${label} only has ${available} left in stock`,
         );
       }
     }
@@ -84,14 +103,16 @@ export const createOrder = async (req, res) => {
     // ── BUILD VALIDATED ITEMS
     for (const item of orderItems) {
       const product = productMap.get(item.product.toString());
+      const { variant, price, image } = item._picked;
 
-      itemsPrice += product.price * item.quantity;
+      itemsPrice += price * item.quantity;
 
       validatedItems.push({
         product: product._id,
+        ...(variant ? { variant: variant._id, variantName: variant.name } : {}),
         name: product.name,
-        image: product.image,
-        price: product.price,
+        image,
+        price,
         quantity: item.quantity,
       });
     }

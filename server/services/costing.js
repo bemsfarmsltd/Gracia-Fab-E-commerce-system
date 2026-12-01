@@ -30,9 +30,17 @@ export async function receivePurchase({ supplierId, items, invoiceRef, note, rec
   if (!supplier) throw new CostingError("Choose a supplier", 404);
 
   const ids = [...new Set(items.map((i) => i.productId))];
-  const products = await Product.find({ _id: { $in: ids } }).select("name stock +costPrice +supplier").lean();
+  const products = await Product.find({ _id: { $in: ids } }).select("name stock variants +costPrice +supplier").lean();
   if (products.length !== ids.length) throw new CostingError("A product in this delivery no longer exists");
   const byId = new Map(products.map((p) => [String(p._id), p]));
+  // Products with colours need the colour on every line: checked before any
+  // stock changes, so a delivery is never half-recorded.
+  for (const item of items) {
+    const p = byId.get(item.productId);
+    const variants = p.variants || [];
+    if (variants.length && !item.variantId) throw new CostingError(`"${p.name}" comes in colours: choose which colour was delivered`);
+    if (item.variantId && !variants.some((x) => String(x._id) === String(item.variantId))) throw new CostingError(`That colour of "${p.name}" isn't on the product any more`);
+  }
 
   const purchase = new Purchase({
     supplier: supplier._id,
@@ -49,7 +57,7 @@ export async function receivePurchase({ supplierId, items, invoiceRef, note, rec
   for (const item of items) {
     const p = byId.get(item.productId);
     const result = await changeStock({
-      productId: p._id, change: item.quantity, reason: "received", purchase: purchase._id, actor,
+      productId: p._id, variantId: item.variantId, change: item.quantity, reason: "received", purchase: purchase._id, actor,
       unitCost: item.unitCost, note: `From ${supplier.name}${invoiceRef ? `, invoice ${invoiceRef}` : ""}`,
     });
     const stockBefore = result.product.stock - item.quantity;
@@ -60,7 +68,8 @@ export async function receivePurchase({ supplierId, items, invoiceRef, note, rec
       { $set: { costPrice: costAfter, lastCost: item.unitCost, ...(p.supplier ? {} : { supplier: supplier._id }) } },
     );
     p.costPrice = costAfter; // a second line for the same product averages on top
-    purchase.items.push({ product: p._id, name: p.name, quantity: item.quantity, unitCost: item.unitCost, lineTotal: item.quantity * item.unitCost, costBefore, costAfter });
+    const colour = item.variantId ? result.variant?.name : undefined;
+    purchase.items.push({ product: p._id, ...(colour ? { variant: item.variantId, variantName: colour } : {}), name: p.name, quantity: item.quantity, unitCost: item.unitCost, lineTotal: item.quantity * item.unitCost, costBefore, costAfter });
   }
   purchase.total = purchase.items.reduce((t, l) => t + l.lineTotal, 0);
   await purchase.save();

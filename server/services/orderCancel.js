@@ -22,11 +22,16 @@ const pointsFor = (order) => purchasePoints(order.totalPrice);
 // Puts stock back (recorded in the stock history against the order). Copes
 // with older products that have no stock field at all.
 async function returnStock(items, { order, actor }) {
-  for (const { product, quantity } of items) {
+  for (const { product, variant, quantity } of items) {
     if (!product || !(quantity > 0)) continue;
     // Same cost and price as the sale, so the profit report nets to 0.
-    const original = await StockMovement.findOne({ order, product, reason: "online_sale" }).select("+unitCost +unitPrice").lean();
-    await changeStock({ productId: product, change: quantity, reason: "online_cancel", order, actor, unitPrice: original?.unitPrice, unitCost: original?.unitCost });
+    const original = await StockMovement.findOne({ order, product, ...(variant ? { variant } : {}), reason: "online_sale" }).select("+unitCost +unitPrice").lean();
+    try {
+      await changeStock({ productId: product, variantId: variant || undefined, change: quantity, reason: "online_cancel", order, actor, unitPrice: original?.unitPrice, unitCost: original?.unitCost });
+    } catch (err) {
+      // E.g. that colour was removed since: count it back by hand in Inventory.
+      logger.warn({ err, order, product, variant }, "Couldn't put a cancelled item back in stock");
+    }
   }
 }
 
@@ -86,7 +91,7 @@ export async function cancelOrder(orderId, { reason, actor } = {}) {
   if (wasPaid) {
     const taken = order.stockCommitted?.length
       ? order.stockCommitted
-      : order.orderItems.map((i) => ({ product: i.product, quantity: i.quantity }));
+      : order.orderItems.map((i) => ({ product: i.product, variant: i.variant, quantity: i.quantity }));
     await returnStock(taken, { order: order._id, actor });
 
     if (order.voucher?.code) {

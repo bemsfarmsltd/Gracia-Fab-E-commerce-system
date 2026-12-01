@@ -6,6 +6,8 @@ const id = z.string().regex(/^[0-9a-f]{24}$/, "Invalid product");
 export const createSaleSchema = z.object({
   items: z.array(z.object({
     productId: id,
+    // The colour, for a product with colours.
+    variantId: z.string().regex(/^[0-9a-f]{24}$/, "Invalid colour").optional(),
     quantity: z.number().int().min(1, "Quantity must be at least 1").max(999),
   })).min(1, "Add at least one product").max(100),
   paymentMethod: z.enum(STORE_PAYMENT_METHOD_IDS, { message: "Choose how the customer paid" }),

@@ -30,6 +30,9 @@ const orderSchema = new mongoose.Schema(
           ref: "Product",
           required: true,
         },
+        // The colour chosen, for products with colours.
+        variant: mongoose.Schema.Types.ObjectId,
+        variantName: String,
       },
     ],
     deliveryAddress: {
@@ -96,6 +99,7 @@ const orderSchema = new mongoose.Schema(
     stockCommitted: [
       {
         product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
+        variant: mongoose.Schema.Types.ObjectId,
         quantity: Number,
       },
     ],

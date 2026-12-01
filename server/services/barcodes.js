@@ -53,15 +53,43 @@ export async function assignSku(productId) {
   return Product.findOneAndUpdate({ _id: productId, sku: { $exists: false } }, { $set: set }, { new: true }).lean();
 }
 
+// "GF-12-3", "gf000012-3" → "GF-000012-3"; "GF-12" → "GF-000012"; else null.
+function skuFrom(upper) {
+  const m = upper.match(/^GF-?(\d{1,6})(?:-(\d{1,4}))?$/);
+  if (!m) return null;
+  return m[2] ? `${formatSku(Number(m[1]))}-${Number(m[2])}` : formatSku(Number(m[1]));
+}
+
 // The product a scanned or typed code belongs to: its barcode, or its SKU
-// typed in any case, with or without the dash.
+// typed in any case, with or without the dash. A colour's code (GF-000012-2
+// or its own barcode) finds the product with `variant` set to that colour.
 export async function findByCode(input) {
   const raw = String(input ?? "").trim();
   if (!raw) return null;
   const digits = raw.replace(/[\s-]/g, "");
   const upper = raw.toUpperCase();
-  const skuLike = /^GF-?\d{1,6}$/.test(upper) ? formatSku(Number(upper.replace(/\D/g, ""))) : null;
-  const or = [{ barcode: raw }, { barcode: upper }, { barcode: digits }];
-  if (skuLike) or.push({ sku: skuLike }, { barcode: skuLike });
-  return Product.findOne({ $or: or }).select("name price stock image sku barcode category brand").lean();
+  const sku = skuFrom(upper);
+  const codes = [...new Set([raw, upper, digits, ...(sku ? [sku] : [])])];
+  const fields = "name price stock image sku barcode category brand variants";
+  const product = await Product.findOne({ $or: [{ barcode: { $in: codes } }, { sku: { $in: codes } }] }).select(fields).lean();
+  if (product) return { ...product, variant: null };
+  const owner = await Product.findOne({ $or: [{ "variants.barcode": { $in: codes } }, { "variants.sku": { $in: codes } }] }).select(fields).lean();
+  if (!owner) return null;
+  const variant = owner.variants.find((v) => codes.includes(v.barcode) || codes.includes(v.sku));
+  return { ...owner, variant };
+}
+
+// Is this code used by any other product or colour? Returns the name using it.
+export async function codeTakenBy(code, { productId, variantId } = {}) {
+  const others = await Product.find({
+    $or: [{ barcode: code }, { sku: code }, { "variants.barcode": code }, { "variants.sku": code }],
+  }).select("name barcode sku variants").lean();
+  for (const p of others) {
+    const sameProduct = String(p._id) === String(productId);
+    if ((p.barcode === code || p.sku === code) && !(sameProduct && !variantId)) return p.name;
+    for (const v of p.variants || []) {
+      if ((v.barcode === code || v.sku === code) && !(sameProduct && String(v._id) === String(variantId))) return `${p.name} (${v.name})`;
+    }
+  }
+  return null;
 }

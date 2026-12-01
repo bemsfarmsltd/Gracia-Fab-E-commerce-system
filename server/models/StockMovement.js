@@ -25,6 +25,11 @@ const stockMovementSchema = new mongoose.Schema(
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
     // Copied so history still reads right if the product is renamed or deleted.
     productName: String,
+    // The colour, for products with colours (product.variants). balanceAfter
+    // is still the product's total; variantBalanceAfter is the colour's own.
+    variant: mongoose.Schema.Types.ObjectId,
+    variantName: String,
+    variantBalanceAfter: { type: Number, min: 0 },
     change: { type: Number, required: true }, // + in, − out
     balanceAfter: { type: Number, required: true, min: 0 },
     reason: { type: String, enum: Object.keys(STOCK_REASONS), required: true },

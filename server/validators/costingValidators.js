@@ -19,6 +19,8 @@ export const purchaseSchema = z.object({
   supplierId: id,
   items: z.array(z.object({
     productId: id,
+    // The colour, for a product with colours.
+    variantId: z.string().regex(/^[0-9a-f]{24}$/i, "Invalid colour").optional(),
     quantity: z.number().int().min(1, "Quantity must be at least 1").max(100000),
     unitCost: naira,
   })).min(1, "Add at least one product").max(200),

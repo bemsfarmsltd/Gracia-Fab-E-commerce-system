@@ -13,6 +13,7 @@ import { naira, fieldChanges, describeProductChanges } from '../utils/activityTe
 import { setStockCount, recordInitialStock, StockError } from '../services/stock.js'
 import { assignSku } from '../services/barcodes.js'
 import { checkProductCategory } from '../services/categories.js'
+import { applyVariants, checkVariantList, VariantError } from '../services/variants.js'
 import { shownEmail } from '../utils/customerContact.js'
 
 const MIME_TO_EXTENSION = {
@@ -98,11 +99,14 @@ export const createProduct = async (req, res) => {
     const {
       name, description, price, image, secondaryImage,
       category, subcategory, brand, stock,
-      tags, isFeatured
+      tags, isFeatured, variants
     } = req.body
 
     const categoryErrors = await checkProductCategory({ category, subcategory })
     if (categoryErrors) return res.status(400).json({ message: 'Validation failed', errors: categoryErrors })
+    // Colours are checked before anything is saved, so a refused list never
+    // leaves a half-made product behind.
+    if (variants?.length) checkVariantList(variants)
 
     const product = await Product.create({
       name,
@@ -122,14 +126,18 @@ export const createProduct = async (req, res) => {
     // Its shop code (GF-000123), which is also its barcode until a
     // manufacturer barcode is set.
     const coded = await assignSku(product._id)
+    // Colours after the code, so theirs follow it (GF-000012-1, -2…). Any
+    // starting stock goes to the first colour.
+    const withColours = variants?.length ? await applyVariants(product._id, variants, req.user) : null
 
     res.locals.activity = {
       targetId: String(product._id),
-      summary: `Added "${product.name}" (${coded?.sku}) at ${naira(product.price)}, stock ${product.stock}`,
-      changes: { name: product.name, price: product.price, stock: product.stock, category: product.category, subcategory: product.subcategory, sku: coded?.sku },
+      summary: `Added "${product.name}" (${coded?.sku}) at ${naira(product.price)}, stock ${product.stock}${withColours ? `, colours: ${withColours.variants.map((v) => v.name).join(", ")}` : ""}`,
+      changes: { name: product.name, price: product.price, stock: product.stock, category: product.category, subcategory: product.subcategory, sku: coded?.sku, ...(withColours ? { colours: withColours.variants.map((v) => v.name) } : {}) },
     }
-    res.status(201).json({ ...product.toObject(), sku: coded?.sku, barcode: coded?.barcode })
+    res.status(201).json(withColours ? withColours.toObject() : { ...product.toObject(), sku: coded?.sku, barcode: coded?.barcode })
   } catch (error) {
+    if (error instanceof VariantError) return res.status(error.status).json({ message: error.message })
     return sendServerError(res, error, "adminController error");
   }
 }
@@ -147,7 +155,7 @@ export const updateProduct = async (req, res) => {
     const {
       name, description, price, image, secondaryImage,
       category, subcategory, brand, stock,
-      tags, isFeatured
+      tags, isFeatured, variants
     } = req.body
 
     // Moving to another department drops a category that belonged to the old one.
@@ -177,7 +185,16 @@ product.image = image ?? product.image
     const changes = fieldChanges(before, product, ['name', 'price', 'category', 'subcategory', 'brand', 'isFeatured', 'image', 'secondaryImage', 'description'])
 
     let updatedProduct = await product.save()
-    if (stock !== undefined && stock !== null && Number(stock) !== (Number(before.stock) || 0)) {
+    if (variants !== undefined) {
+      const beforeNames = (before.variants || []).map((v) => v.name)
+      updatedProduct = await applyVariants(product._id, variants, req.user)
+      const afterNames = updatedProduct.variants.map((v) => v.name)
+      if (beforeNames.join("|") !== afterNames.join("|")) changes.colours = { from: beforeNames.join(", ") || "none", to: afterNames.join(", ") || "none" }
+    }
+    // A product with colours keeps its stock per colour (Inventory); its
+    // total here isn't editable.
+    const hasColours = (updatedProduct.variants || []).length > 0
+    if (!hasColours && stock !== undefined && stock !== null && Number(stock) !== (Number(before.stock) || 0)) {
       const result = await setStockCount({ productId: product._id, count: Number(stock), reason: 'count', note: 'Edited on the product', actor: req.user })
       changes.stock = { from: Number(before.stock) || 0, to: Number(stock) }
       updatedProduct = await Product.findById(product._id)
@@ -186,7 +203,7 @@ product.image = image ?? product.image
     res.locals.activity = { changes, summary: describeProductChanges(updatedProduct.name, changes) }
     res.json(updatedProduct)
   } catch (error) {
-    if (error instanceof StockError) return res.status(error.status).json({ message: error.message })
+    if (error instanceof StockError || error instanceof VariantError) return res.status(error.status).json({ message: error.message })
     return sendServerError(res, error, "adminController error");
   }
 }
@@ -203,11 +220,12 @@ export const bulkUpdateStock = async (req, res) => {
     const changed = []
     const notFound = [] // e.g. a stale CSV row
     let updated = 0
-    for (const { id, stock } of updates) {
-      const result = await setStockCount({ productId: id, count: stock, reason: 'count', actor: req.user })
+    for (const { id, variantId, stock } of updates) {
+      const result = await setStockCount({ productId: id, variantId, count: stock, reason: 'count', actor: req.user })
       if (!result) { notFound.push(id); continue }
       updated++
-      if (!result.unchanged) changed.push({ product: id, name: result.product.name, from: result.before, to: stock })
+      const name = result.variant ? `${result.product.name} (${result.variant.name})` : result.product.name
+      if (!result.unchanged) changed.push({ product: id, ...(variantId ? { variant: variantId } : {}), name, from: result.before, to: stock })
     }
     res.locals.activity = {
       targetId: changed.length === 1 ? changed[0].product : undefined,

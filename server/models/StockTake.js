@@ -8,6 +8,9 @@ import mongoose from "mongoose";
 const lineSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+    // Products with colours are counted per colour: one line each.
+    variant: mongoose.Schema.Types.ObjectId,
+    variantName: String,
     name: String,
     counted: { type: Number, required: true, min: 0 },
     systemAtCount: { type: Number, required: true, min: 0 },
@@ -20,6 +23,8 @@ const lineSchema = new mongoose.Schema(
 const resultSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
+    variant: mongoose.Schema.Types.ObjectId,
+    variantName: String,
     name: String,
     counted: Number, // null for an uncounted product set to 0
     systemAtCount: Number,

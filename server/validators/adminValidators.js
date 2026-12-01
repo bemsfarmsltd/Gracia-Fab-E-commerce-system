@@ -23,6 +23,20 @@ export const createProductSchema = z.object({
     .transform((v) => (Array.isArray(v) ? v : v.split(",")).map((t) => t.trim()).filter(Boolean))
     .optional(),
   isFeatured: z.boolean().optional(),
+  // Colours (services/variants.js): the whole list, in the order to show.
+  // Existing ones keep their _id; stock isn't set here (Inventory does that).
+  variants: z
+    .array(
+      z.object({
+        _id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+        name: z.string().trim().min(1, "Give every colour a name").max(40),
+        swatch: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Pick a swatch colour").optional().or(z.literal("")),
+        image: z.string().trim().max(500).optional().or(z.literal("")),
+        price: z.union([z.coerce.number().nonnegative("A colour's price can't be negative"), z.literal(""), z.null()]).optional(),
+      }),
+    )
+    .max(30, "Up to 30 colours")
+    .optional(),
 });
 
 export const updateProductSchema = createProductSchema.partial();
@@ -33,6 +47,8 @@ export const bulkStockSchema = z.object({
     .array(
       z.object({
         id: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid product id"),
+        // The colour, for a product with colours.
+        variantId: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid colour").optional(),
         stock: z.coerce
           .number()
           .int("Stock must be a whole number")

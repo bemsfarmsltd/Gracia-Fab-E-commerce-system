@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const orderItemSchema = z.object({
   product: z.string().min(1, "Product id is required"),
+  // The colour, for a product with colours.
+  variant: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid colour").optional(),
   quantity: z.number().int().positive("Quantity must be a positive number"),
   // price is accepted but ignored server-side — createOrder recalculates
   // every price from the database, never trusting the client.

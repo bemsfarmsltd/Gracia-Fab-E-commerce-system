@@ -12,6 +12,8 @@ const view = (m) => ({
   _id: m._id,
   product: m.product,
   productName: m.productName,
+  variantName: m.variantName || null,
+  variantBalanceAfter: m.variantBalanceAfter ?? null,
   change: m.change,
   balanceAfter: m.balanceAfter,
   reason: m.reason,
@@ -28,22 +30,26 @@ const view = (m) => ({
 // @route  POST /api/admin/stock/movements   { productId, reason, quantity, note? }
 export const postMovement = async (req, res) => {
   try {
-    const { productId, reason, quantity, note } = req.body;
+    const { productId, variantId, reason, quantity, note } = req.body;
     const change = MANUAL_OUT.includes(reason) ? -Math.abs(quantity) : reason === "correction" ? quantity : Math.abs(quantity);
-    const result = await changeStock({ productId, change, reason, note, actor: req.user });
+    const result = await changeStock({ productId, variantId, change, reason, note, actor: req.user });
     if (!result) {
-      const product = await Product.findById(productId).select("name stock").lean();
+      const product = await Product.findById(productId).select("name stock variants").lean();
       if (!product) return res.status(404).json({ message: "Product not found" });
-      return res.status(400).json({ message: `Only ${product.stock ?? 0} of "${product.name}" in stock, so ${Math.abs(change)} can't be taken off.` });
+      const v = variantId ? (product.variants || []).find((x) => String(x._id) === String(variantId)) : null;
+      const what = v ? `"${product.name}" in ${v.name}` : `"${product.name}"`;
+      return res.status(400).json({ message: `Only ${(v ? v.stock : product.stock) ?? 0} of ${what} in stock, so ${Math.abs(change)} can't be taken off.` });
     }
-    const { product, movement } = result;
+    const { product, variant, movement } = result;
+    const label = variant ? `"${product.name}" (${variant.name})` : `"${product.name}"`;
+    const after = variant ? variant.stock : product.stock;
     res.locals.activity = {
       targetType: "product",
       targetId: String(product._id),
-      summary: `${STOCK_REASONS[reason]}: "${product.name}" ${change > 0 ? "+" : ""}${change} → ${product.stock} in stock${note ? ` (${note})` : ""}`,
-      changes: { stock: { from: product.stock - change, to: product.stock }, reason },
+      summary: `${STOCK_REASONS[reason]}: ${label} ${change > 0 ? "+" : ""}${change} → ${after} in stock${note ? ` (${note})` : ""}`,
+      changes: { stock: { from: after - change, to: after }, reason, ...(variant ? { colour: variant.name } : {}) },
     };
-    res.status(201).json({ stock: product.stock, movement: movement ? view(movement) : null });
+    res.status(201).json({ stock: product.stock, ...(variant ? { variantStock: variant.stock } : {}), movement: movement ? view(movement) : null });
   } catch (error) {
     if (error instanceof StockError) return res.status(error.status).json({ message: error.message });
     return sendServerError(res, error, "postMovement error");

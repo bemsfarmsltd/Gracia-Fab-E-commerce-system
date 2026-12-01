@@ -108,22 +108,30 @@ export async function markOrderPaid(filter, paymentResult) {
   for (const item of order.orderItems) {
     // Never takes stock below zero; recorded in the stock history as an
     // online sale against this order.
-    const taken = await changeStock({
-      productId: item.product,
-      change: -item.quantity,
-      reason: "online_sale",
-      unitPrice: item.price,
-      order: order._id,
-    });
+    const label = item.variantName ? `${item.name} in ${item.variantName}` : item.name;
+    let taken = null;
+    try {
+      taken = await changeStock({
+        productId: item.product,
+        variantId: item.variant || undefined,
+        change: -item.quantity,
+        reason: "online_sale",
+        unitPrice: item.price,
+        order: order._id,
+      });
+    } catch (err) {
+      // The colour was removed (or added) while they were paying.
+      logger.warn({ err, orderId: order._id, product: item.product }, "Couldn't take stock for a paid item");
+    }
 
     if (!taken) {
       // Someone else bought the last units while this customer was paying.
       // The money is already taken, so the order stays paid — record the
       // shortfall where the admin will see it instead of failing silently.
-      shortfalls.push(`${item.name} (×${item.quantity})`);
+      shortfalls.push(`${label} (×${item.quantity})`);
       continue;
     }
-    committed.push({ product: item.product, quantity: item.quantity });
+    committed.push({ product: item.product, ...(item.variant ? { variant: item.variant } : {}), quantity: item.quantity });
   }
 
   order.stockCommitted = committed;

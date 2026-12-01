@@ -26,6 +26,25 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// One colour of a product. See `variants` below.
+const variantSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 40 }, // "Blonde"
+    // Swatch shown on the colour picker, e.g. "#C9A15B". Optional.
+    swatch: { type: String, trim: true, match: /^#[0-9a-fA-F]{6}$/ },
+    // A photo of this exact colour. Without one, the product's photo is used.
+    image: { type: String, trim: true },
+    // A different price for this colour; empty = the product's price.
+    price: { type: Number, min: 0 },
+    stock: { type: Number, default: 0, min: 0 },
+    // Code GF-000012-2 (printed on its labels), and what a scanner reads:
+    // the manufacturer's barcode if it has one, otherwise the code.
+    sku: { type: String, trim: true },
+    barcode: { type: String, trim: true },
+  },
+  { _id: true },
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -94,6 +113,18 @@ const productSchema = new mongoose.Schema(
     // Reorder when stock falls to this (empty = no reminder).
     reorderLevel: { type: Number, min: 0 },
 
+    // Colours of the same product (e.g. one wig style in Black, Brown and
+    // Blonde), each with its own stock, code and optional photo and price.
+    // When a product has colours, customers and staff must pick one, and
+    // `stock` below is always the sum of the colours' stock (services/stock.js
+    // keeps it in step), so "in stock" still works everywhere.
+    variants: {
+      type: [variantSchema],
+      default: [],
+    },
+    // Numbers the colours' codes: GF-000012-1, -2, … never reused.
+    variantSeq: { type: Number, default: 0 },
+
     // Stock management. Defaults to 0: a product nobody has counted is
     // treated as out of stock rather than given an invented quantity.
     // Counts are entered from the admin dashboard's Inventory tab.
@@ -139,6 +170,10 @@ productSchema.index({ isFeatured: 1 });
 // don't clash.
 productSchema.index({ sku: 1 }, { unique: true, partialFilterExpression: { sku: { $type: "string" } } });
 productSchema.index({ barcode: 1 }, { unique: true, partialFilterExpression: { barcode: { $type: "string" } } });
+// Colour codes are unique across products (services/barcodes.js also checks
+// within a product, which an index can't).
+productSchema.index({ "variants.sku": 1 }, { unique: true, partialFilterExpression: { "variants.sku": { $type: "string" } } });
+productSchema.index({ "variants.barcode": 1 }, { unique: true, partialFilterExpression: { "variants.barcode": { $type: "string" } } });
 
 productSchema.pre("save", function syncIsInStock(next) {
   if (this.isNew || this.isModified("stock")) {

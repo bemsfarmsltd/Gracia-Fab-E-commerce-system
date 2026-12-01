@@ -1,7 +1,6 @@
 import StockTake from "../models/StockTake.js";
 import {
-  startStockTake, scanIntoCount, setCount, addToCount, removeLine, preview, completeStockTake, cancelStockTake, StockTakeError,
-} from "../services/stockTake.js";
+  startStockTake, scanIntoCount, setCount, addToCount, removeLine, preview, completeStockTake, cancelStockTake, StockTakeError, sameLine } from "../services/stockTake.js";
 import { sendServerError } from "../utils/httpErrors.js";
 
 const isId = (v) => typeof v === "string" && /^[0-9a-f]{24}$/.test(v);
@@ -78,18 +77,20 @@ export const postScan = async (req, res) => {
   }
 };
 
-// @route  PUT /api/admin/stocktakes/:id/lines/:productId   { counted }   or   { by }
+// @route  PUT /api/admin/stocktakes/:id/lines/:productId?variant=   { counted }   or   { by }
+//         ?variant= is the colour, for a product with colours.
 export const putLine = async (req, res) => {
   try {
     if (!guardId(req, res)) return;
     if (!isId(req.params.productId)) return res.status(404).json({ message: "Product not found" });
+    const variantId = isId(req.query.variant) ? req.query.variant : undefined;
     const { take } = typeof req.body.by === "number"
-      ? await addToCount(req.params.id, req.params.productId, req.body.by, req.user)
-      : await setCount(req.params.id, req.params.productId, req.body.counted, req.user);
+      ? await addToCount(req.params.id, req.params.productId, req.body.by, req.user, variantId)
+      : await setCount(req.params.id, req.params.productId, req.body.counted, req.user, variantId);
     // A line taken below 0 by "−1" taps stays at 0.
-    const line = take.lines.find((l) => String(l.product) === req.params.productId);
+    const line = take.lines.find((l) => sameLine(l, req.params.productId, variantId));
     if (line && line.counted < 0) {
-      const { take: fixed } = await setCount(req.params.id, req.params.productId, 0, req.user);
+      const { take: fixed } = await setCount(req.params.id, req.params.productId, 0, req.user, variantId);
       return res.json(await withPreview(fixed));
     }
     res.json(await withPreview(take));
@@ -102,7 +103,7 @@ export const putLine = async (req, res) => {
 export const deleteLine = async (req, res) => {
   try {
     if (!guardId(req, res)) return;
-    const take = await removeLine(req.params.id, req.params.productId);
+    const take = await removeLine(req.params.id, req.params.productId, isId(req.query.variant) ? req.query.variant : undefined);
     res.json(await withPreview(take));
   } catch (error) {
     return fail(res, error, "deleteLine error");
