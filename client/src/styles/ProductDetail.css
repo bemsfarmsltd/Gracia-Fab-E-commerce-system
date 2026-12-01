@@ -1711,7 +1711,21 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    padding: 2px 4px 2px 2px;
+    scrollbar-color: rgba(122, 36, 50, 0.28) transparent;
+    padding: 2px 6px 2px 2px;
+  }
+  .pdp-thumbnails-strip::-webkit-scrollbar {
+    width: 5px;
+  }
+  .pdp-thumbnails-strip::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .pdp-thumbnails-strip::-webkit-scrollbar-thumb {
+    background: rgba(122, 36, 50, 0.24);
+    border-radius: 999px;
+  }
+  .pdp-thumbnails-strip::-webkit-scrollbar-thumb:hover {
+    background: rgba(122, 36, 50, 0.45);
   }
   .pdp-thumbnail-btn { flex-shrink: 0; }
 }

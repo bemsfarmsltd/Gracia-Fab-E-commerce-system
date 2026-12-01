@@ -5655,35 +5655,149 @@ body:has(.admin-dashlite-layout) .ysl-chat-modal,
 }
 
 /* ── More photos (AdminPhotoList) ── */
-.photo-list-hint { margin: 0 0 8px; font-size: 0.85rem; color: var(--text-muted); }
+.form-group.photo-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.95rem 1.05rem 1.05rem;
+  margin-top: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.form-group.photo-list > label:first-child {
+  margin-bottom: 0.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.photo-list-hint {
+  margin: 0 0 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
 .photo-list-grid {
   list-style: none;
-  margin: 0 0 10px;
+  width: 100%;
+  margin: 0 0 0.85rem;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 0.65rem;
 }
+
 .photo-list-item {
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
-  padding: 6px;
+  padding: 0.4rem;
   display: grid;
-  gap: 6px;
+  gap: 0.4rem;
+  box-shadow: 0 1px 4px rgba(36, 19, 16, 0.05);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 }
-.photo-list-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--surface-3); }
-.photo-list-actions { display: flex; gap: 4px; justify-content: space-between; }
+
+.photo-list-item:hover {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.photo-list-item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-3);
+  display: block;
+}
+
+.photo-list-actions {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
 .photo-list-actions button {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   height: 30px;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: 7px;
+  background: var(--surface-2);
   color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
-.photo-list-actions button:disabled { opacity: 0.35; cursor: default; }
-.photo-list-actions .photo-list-remove { color: var(--error); }
-.photo-list-add { display: inline-flex; width: auto; }
-.photo-list-add.is-disabled { opacity: 0.5; cursor: default; }
+
+.photo-list-actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-3);
+}
+
+.photo-list-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.photo-list-actions .photo-list-remove {
+  flex: 0 0 30px;
+  width: 30px;
+  background: var(--error-bg);
+  border-color: rgba(192, 24, 90, 0.25);
+  color: var(--error);
+}
+
+.photo-list-actions .photo-list-remove:hover:not(:disabled) {
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+
+.form-group.photo-list .btn-file-upload.photo-list-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1.15rem;
+  border: 1.5px dashed var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-style 0.15s ease;
+}
+
+.form-group.photo-list .btn-file-upload.photo-list-add:hover:not(.is-disabled) {
+  background: var(--surface-3);
+  border-style: solid;
+}
+
+.form-group.photo-list .btn-file-upload.photo-list-add.is-disabled {
+  opacity: 0.55;
+  border-style: solid;
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .photo-list-grid {
+    grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+    gap: 0.55rem;
+  }
+}
