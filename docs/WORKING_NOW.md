@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Antigravity | Style product colours (picker, card swatches, bag label, admin editor, till chooser) | client/src/styles/ProductDetail.css, client/src/components/ColourSwatches.css, client/src/components/CartDrawer.css, client/src/styles/AdminDashLite.css, client/src/components/admin/AdminTill.css | 1 Dec |
 
 ## Open questions
 
