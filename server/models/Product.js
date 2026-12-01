@@ -75,6 +75,14 @@ const productSchema = new mongoose.Schema(
       type: String,
     },
 
+    // More photos for the product page gallery, after image and
+    // secondaryImage (so up to 10 photos in all).
+    images: {
+      type: [String],
+      default: [],
+      validate: [(v) => v.length <= 8, "Up to 8 more photos"],
+    },
+
     // Department slug (skincare, haircare, ...) and, inside it, the
     // category slug (serums, bar-soaps, ...). Both are managed in the admin
     // Categories screen; see models/Category.js.

@@ -3,6 +3,7 @@ import API_URL from "../../config";
 import { can } from "../../utils/portal";
 import { useCategories, forgetShopCategories } from "../../hooks/useCategories";
 import AdminColourEditor from "./AdminColourEditor";
+import AdminPhotoList from "./AdminPhotoList";
 import { coloursToForm, coloursToRequest, colourProblem } from "../../utils/colourForm";
 
 // The "+ Add a new category…" choice in the form's Category list.
@@ -18,7 +19,7 @@ const STOCK_FILTERS = [
 const FIELD_LABELS = {
   name: "Name", description: "Description", price: "Price", image: "Main image",
   secondaryImage: "Second image", category: "Department", subcategory: "Category", brand: "Brand", stock: "Stock",
-  tags: "Tags", isFeatured: "Featured", variants: "Colours",
+  tags: "Tags", isFeatured: "Featured", variants: "Colours", images: "More photos",
 };
 
 const INITIAL_FORM = {
@@ -33,6 +34,7 @@ const INITIAL_FORM = {
   stock: "10",
   tags: "",
   isFeatured: false,
+  images: [],
   colours: [],
 };
 
@@ -193,6 +195,7 @@ export default function AdminProducts({
       stock: product.stock ?? "10",
       tags: Array.isArray(product.tags) ? product.tags.join(", ") : (product.tags || ""),
       isFeatured: Boolean(product.isFeatured),
+      images: Array.isArray(product.images) ? product.images : [],
       colours: coloursToForm(product.variants),
     });
     setFormError("");
@@ -930,6 +933,13 @@ export default function AdminProducts({
                   </label>
                 </div>
               </div>
+
+              {/* More photos for the product page gallery */}
+              <AdminPhotoList
+                value={productForm.images}
+                onChange={(images) => setProductForm((prev) => ({ ...prev, images }))}
+                uploadImage={uploadImageFile}
+              />
 
               {/* Description */}
               <div className="form-group">

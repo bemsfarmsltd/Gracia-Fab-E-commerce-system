@@ -18,19 +18,14 @@ import { useChooseColour } from "../hooks/useChooseColour";
 // code's real rules — so the page can only advertise codes checkout accepts.
 // Managed in Admin → Vouchers.
 
-// ── Fallback angle shots for rich gallery when product has single image ──
-function getProductGallery(product) {
+// ── The product's real photos, each once ──
+// The chosen colour's photo first (so the first thumbnail and the big photo
+// always match), then the main photo, the second photo and any more photos.
+// No padding: a product with one photo shows one.
+function getProductGallery(product, colour) {
   if (!product) return [];
-  if (Array.isArray(product.images) && product.images.length > 1) {
-    return product.images;
-  }
-  // Generate high-fidelity beauty variant views based on main image
-  const baseImg = product.image;
-  return [
-    baseImg,
-    product.secondaryImage || baseImg,
-    baseImg,
-  ];
+  const photos = [colour?.image, product.image, product.secondaryImage, ...(product.images || [])];
+  return [...new Set(photos.filter(Boolean))];
 }
 
 // ── Format Naira Currency ──
@@ -182,12 +177,10 @@ export default function ProductDetail({ onCartOpen }) {
       .catch(() => { });
   }, [user, product]);
 
-  const gallery = useMemo(() => getProductGallery(product), [product]);
-
   const colours = hasColours(product) ? product.variants : [];
   const colour = colours.find((v) => v._id === colourId) || (colours.length ? firstAvailableColour(product) || colours[0] : null);
-  // A colour with its own photo shows it first.
-  const activeImage = (activeImageIndex === 0 && colour?.image) || gallery[activeImageIndex] || product?.image;
+  const gallery = useMemo(() => getProductGallery(product, colour), [product, colour]);
+  const activeImage = gallery[activeImageIndex] || gallery[0] || product?.image;
   // What the price and stock line show: the colour's, when it has colours.
   const price = colour?.price ?? product?.price;
   const stockSource = colour ? { stock: colour.stock } : product;
@@ -413,9 +406,10 @@ export default function ProductDetail({ onCartOpen }) {
                   type="button"
                   className={`pdp-thumbnail-btn ${activeImageIndex === idx ? "active" : ""}`}
                   onClick={() => setActiveImageIndex(idx)}
-                  aria-label={`View photo angle ${idx + 1}`}
+                  aria-label={`View photo ${idx + 1} of ${gallery.length}`}
+                  aria-pressed={activeImageIndex === idx}
                 >
-                  <img src={imgUrl} alt={`${product.name} angle ${idx + 1}`} />
+                  <img src={imgUrl} alt={`${product.name}, photo ${idx + 1}`} />
                 </button>
               ))}
             </div>

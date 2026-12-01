@@ -97,7 +97,7 @@ export const getAllProducts = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const {
-      name, description, price, image, secondaryImage,
+      name, description, price, image, secondaryImage, images,
       category, subcategory, brand, stock,
       tags, isFeatured, variants
     } = req.body
@@ -114,6 +114,7 @@ export const createProduct = async (req, res) => {
       price,
       image,
       secondaryImage,
+      images: images || [],
       category,
       subcategory: subcategory || null,
       brand,
@@ -153,7 +154,7 @@ export const updateProduct = async (req, res) => {
     const before = product.toObject()
 
     const {
-      name, description, price, image, secondaryImage,
+      name, description, price, image, secondaryImage, images,
       category, subcategory, brand, stock,
       tags, isFeatured, variants
     } = req.body
@@ -173,6 +174,7 @@ export const updateProduct = async (req, res) => {
     product.price = price ?? product.price
 product.image = image ?? product.image
     product.secondaryImage = secondaryImage ?? product.secondaryImage
+    if (images !== undefined) product.images = images
     product.category = nextCategory
     product.subcategory = nextSub || null
     product.brand = brand || product.brand
@@ -183,6 +185,10 @@ product.image = image ?? product.image
 
     // Before/after for the activity log, read before saving.
     const changes = fieldChanges(before, product, ['name', 'price', 'category', 'subcategory', 'brand', 'isFeatured', 'image', 'secondaryImage', 'description'])
+    const photosBefore = before.images || []
+    if (images !== undefined && JSON.stringify(photosBefore) !== JSON.stringify(images)) {
+      changes.morePhotos = { from: `${photosBefore.length} photo(s)`, to: `${images.length} photo(s)` }
+    }
 
     let updatedProduct = await product.save()
     if (variants !== undefined) {

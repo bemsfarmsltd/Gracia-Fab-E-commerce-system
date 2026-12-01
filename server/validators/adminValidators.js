@@ -6,6 +6,8 @@ export const createProductSchema = z.object({
   price: z.coerce.number().nonnegative("Price cannot be negative"),
   image: z.string().trim().min(1, "Image is required"),
   secondaryImage: z.string().trim().optional(),
+  // More photos for the product page gallery (after the main and second photo).
+  images: z.array(z.string().trim().min(1).max(500)).max(8, "Up to 8 more photos").optional(),
   category: z.string().trim().min(1, "Department is required"),
   // A category inside the department; "" or null = not sorted yet.
   subcategory: z

@@ -1702,3 +1702,16 @@
   letter-spacing: 0.06em;
   color: var(--error);
 }
+
+/* Up to 10 photos: on wider screens the thumbnail column scrolls instead of
+   running past the main photo (phones already scroll the row sideways). */
+@media (min-width: 769px) {
+  .pdp-thumbnails-strip {
+    max-height: min(560px, 70vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 2px 4px 2px 2px;
+  }
+  .pdp-thumbnail-btn { flex-shrink: 0; }
+}

@@ -115,6 +115,20 @@ describe("the owner adds and edits colours", async () => {
     expect(edited.body.variants.map((v) => v.price)).toEqual([undefined, undefined, undefined]);
   });
 
+  it("keeps up to 8 more photos for the gallery, in order, and refuses a 9th", async () => {
+    const h = await ownerHeaders();
+    const photos = ["/a.jpg", "/b.jpg"];
+    const made = (await request(app).post("/api/admin/products").set(h).send({ ...base, images: photos }).expect(201)).body;
+    expect(made.images).toEqual(photos);
+    const edited = (await request(app).put(`/api/admin/products/${made._id}`).set(h).send({ images: ["/b.jpg", "/a.jpg", "/c.jpg"] }).expect(200)).body;
+    expect(edited.images).toEqual(["/b.jpg", "/a.jpg", "/c.jpg"]);
+    // An edit that doesn't send photos leaves them alone.
+    expect((await request(app).put(`/api/admin/products/${made._id}`).set(h).send({ price: 71000 }).expect(200)).body.images).toHaveLength(3);
+    const nine = Array.from({ length: 9 }, (_, i) => `/p${i}.jpg`);
+    const refused = await request(app).put(`/api/admin/products/${made._id}`).set(h).send({ images: nine }).expect(400);
+    expect(JSON.stringify(refused.body)).toMatch(/Up to 8 more photos/);
+  });
+
   it("renames, re-orders, adds and removes colours without losing stock history", async () => {
     const h = await ownerHeaders();
     const made = (await request(app).post("/api/admin/products").set(h).send({ ...base, variants: [{ name: "Black" }, { name: "Brown" }] })).body;
