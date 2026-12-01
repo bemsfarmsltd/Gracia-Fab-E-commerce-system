@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Antigravity | Polish "More photos" section & PDP gallery scrollbar | client/src/styles/AdminDashLite.css, client/src/styles/ProductDetail.css | 1 Dec |
 
 ## Open questions
 
