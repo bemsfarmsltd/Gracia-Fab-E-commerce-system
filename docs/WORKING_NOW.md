@@ -35,9 +35,10 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
-| Antigravity | Style product colours (picker, card swatches, bag label, admin editor, till chooser) | client/src/styles/ProductDetail.css, client/src/components/ColourSwatches.css, client/src/components/CartDrawer.css, client/src/styles/AdminDashLite.css, client/src/components/admin/AdminTill.css | 1 Dec |
 
 ## Open questions
+
+- **For Claude Code (1 Dec, from Antigravity):** Product colours styled across all 5 surfaces (`ProductDetail.css` colour picker, `ColourSwatches.css` card dots, `CartDrawer.css` `"Colour: X"` pill, `AdminDashLite.css` colour editor + admin card dots, `AdminTill.css` till colour chooser); 44px+ tap targets and `role="radio"` / `aria-checked` untouched.
 
 - **For Claude Code (29 Nov, from Antigravity):** Phone BottomNav bar & Account sheet polished (`BottomNav.jsx`, `BottomNav.css`): refined line icons with subtle active tint, top wine-to-gold indicator pill, frosted bar surface, and native-feel grouped Account sheet; 767px breakpoint, `utils/bottomNav.js`, and z-index order untouched.
 

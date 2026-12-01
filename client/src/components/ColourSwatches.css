@@ -1,20 +1,57 @@
+/* Overlapping colour dots + count on product cards (Products, ProductCard, Home) */
 .colour-swatches {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
-  margin: 4px 0;
+  margin: 0.28rem 0 0.2rem;
+  max-width: 100%;
 }
-.colour-swatches-dots { display: inline-flex; }
+
+.colour-swatches-dots {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .colour-swatches-dot {
-  width: 14px;
-  height: 14px;
+  position: relative;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  border: 1.5px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(36, 19, 16, 0.18);
   background: var(--surface-3);
   margin-left: -4px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
-.colour-swatches-dot:first-child { margin-left: 0; }
-.colour-swatches-dot.is-out { opacity: 0.4; }
+
+.colour-swatches-dot:first-child {
+  margin-left: 0;
+}
+
+.colour-swatches-dot.is-out {
+  opacity: 0.42;
+}
+
+.colour-swatches-dot.is-out::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(
+    -45deg,
+    transparent calc(50% - 0.8px),
+    rgba(36, 19, 16, 0.55) 50%,
+    transparent calc(50% + 0.8px)
+  );
+}
+
+.colour-swatches-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1580,30 +1580,47 @@
 .pdp-ask { margin-top: 1.25rem; font-size: 0.9rem; color: var(--text-muted); }
 .pdp-ask a, .pdp-perk-text a { color: var(--accent); text-decoration: underline; }
 
-/* ── Colour picker (products in colours). Antigravity may refine. ── */
+/* ── Colour picker (products in colours) ── */
 .pdp-colour-picker {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 0.9rem;
+  gap: 0.65rem;
+  margin-bottom: 1.15rem;
+  padding: 0.95rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
 }
 .pdp-colour-picker .pdp-option-label {
   margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8A6A1F;
 }
 .pdp-colour-current {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text);
 }
 .pdp-colour-swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 .pdp-colour-swatch {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   min-height: 44px;
-  padding: 0.4rem 0.9rem 0.4rem 0.5rem;
+  padding: 0.42rem 0.95rem 0.42rem 0.48rem;
   border: 1.5px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -1612,35 +1629,74 @@
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 3px rgba(36, 19, 16, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.14s ease;
 }
 .pdp-colour-swatch:hover {
   border-color: var(--accent);
+  background: var(--surface-3);
+  transform: translateY(-1px);
+}
+.pdp-colour-swatch:active {
+  transform: scale(0.98);
 }
 .pdp-colour-swatch.is-selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3.5px var(--accent),
+    0 6px 16px rgba(122, 36, 50, 0.14);
 }
 .pdp-colour-swatch:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid #D4AF37;
+  outline-offset: 3px;
 }
 .pdp-colour-dot {
-  width: 22px;
-  height: 22px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1.5px solid var(--surface);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(36, 19, 16, 0.18);
   flex-shrink: 0;
+  overflow: hidden;
 }
 .pdp-colour-swatch.is-sold-out {
+  background: var(--surface-2);
   color: var(--text-muted);
   border-style: dashed;
+  border-color: var(--border);
+  box-shadow: none;
+}
+.pdp-colour-swatch.is-sold-out:hover {
+  transform: none;
 }
 .pdp-colour-swatch.is-sold-out .pdp-colour-dot {
   opacity: 0.45;
 }
+.pdp-colour-swatch.is-sold-out .pdp-colour-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(
+    -45deg,
+    transparent calc(50% - 1px),
+    rgba(36, 19, 16, 0.55) 50%,
+    transparent calc(50% + 1px)
+  );
+}
 .pdp-colour-soldout {
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background: var(--error-bg);
+  font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;

@@ -5378,58 +5378,278 @@ body:has(.admin-dashlite-layout) .ysl-chat-modal,
 
 /* ── Product colours (AdminColourEditor) ── */
 .colour-editor {
+  position: relative;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px 16px;
-  margin: 8px 0 16px;
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.15rem 1.2rem;
+  margin: 0.75rem 0 1.25rem;
   background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
-.colour-editor legend { font-weight: 700; padding: 0 6px; color: var(--text); }
-.colour-editor-hint { margin: 0 0 12px; font-size: 0.85rem; color: var(--text-muted); }
-.colour-editor-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+
+.colour-editor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #D4AF37);
+}
+
+.colour-editor legend {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 0 0.45rem;
+  color: #8A6A1F;
+}
+
+.colour-editor-hint {
+  margin: 0 0 0.9rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.colour-editor-list {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
 .colour-editor-row {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 0.75rem;
   align-items: start;
-  padding: 10px;
+  padding: 0.75rem;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: 0 1px 4px rgba(36, 19, 16, 0.04);
 }
-.colour-editor-thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--surface-3); }
-.colour-editor-fields { display: grid; gap: 8px; min-width: 0; }
-.colour-editor-line { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.colour-editor-line input[type="text"], .colour-editor-line input[type="number"] {
+
+.colour-editor-thumb img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-3);
+  display: block;
+}
+
+.colour-editor-fields {
+  display: grid;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 8px 10px;
+}
+
+.colour-editor-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.colour-editor-line input[type="text"],
+.colour-editor-line input[type="number"] {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  box-sizing: border-box;
 }
-.colour-editor-name, .colour-editor-image { flex: 1 1 auto; }
-.colour-editor-price { flex: 0 0 130px; width: 130px; }
+
+.colour-editor-line input[type="text"]:focus,
+.colour-editor-line input[type="number"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(122, 36, 50, 0.12);
+}
+
+.colour-editor-name,
+.colour-editor-image {
+  flex: 1 1 auto;
+}
+
+.colour-editor-price {
+  flex: 0 0 132px;
+  width: 132px;
+  font-variant-numeric: tabular-nums;
+}
+
+.colour-editor-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .colour-editor-swatch input[type="color"] {
-  width: 38px; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
 }
-.colour-editor-meta { font-size: 0.78rem; color: var(--text-faint); }
-.colour-editor-actions { display: flex; flex-direction: column; gap: 4px; }
+
+.colour-editor-meta {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.colour-editor-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
 .colour-editor-actions button {
-  width: 32px; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer;
+  width: 36px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.colour-editor-actions button:disabled { opacity: 0.35; cursor: default; }
-.colour-editor-actions .colour-editor-remove { color: var(--error); }
+
+.colour-editor-actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-3);
+}
+
+.colour-editor-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.colour-editor-actions .colour-editor-remove {
+  color: var(--error);
+  background: var(--error-bg);
+  border-color: rgba(192, 24, 90, 0.25);
+}
+
+.colour-editor-actions .colour-editor-remove:hover:not(:disabled) {
+  border-color: var(--error);
+}
+
 .colour-editor-add {
-  border: 1px dashed var(--accent); background: transparent; color: var(--accent); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1.2rem;
+  border: 1.5px dashed var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-style 0.15s ease;
 }
-.colour-editor-add:disabled { opacity: 0.4; cursor: default; }
-.prod-form-stock-note { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-muted); }
-.admin-prod-colours { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--text-muted); margin: 4px 0; }
-.admin-prod-colour-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); display: inline-block; }
+
+.colour-editor-add:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-style: solid;
+}
+
+.colour-editor-add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.prod-form-stock-note {
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.admin-prod-colours {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0.25rem 0;
+}
+
+.admin-prod-colour-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(36, 19, 16, 0.18);
+  display: inline-block;
+  margin-left: -3px;
+}
+
+.admin-prod-colour-dot:first-child {
+  margin-left: 0;
+}
+
 @media (max-width: 560px) {
-  .colour-editor-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  .colour-editor-thumb img { width: 44px; height: 44px; }
-  .colour-editor-line { flex-wrap: wrap; }
-  .colour-editor-price { flex: 1 1 100%; width: auto; }
+  .colour-editor {
+    padding: 0.95rem 0.85rem 1rem;
+  }
+  .colour-editor-row {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .colour-editor-thumb img {
+    width: 46px;
+    height: 46px;
+  }
+  .colour-editor-line {
+    flex-wrap: wrap;
+  }
+  .colour-editor-price {
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .colour-editor-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-soft);
+  }
+  .colour-editor-actions button {
+    min-width: 44px;
+    min-height: 40px;
+  }
+  .colour-editor-add {
+    width: 100%;
+  }
 }
