@@ -35,6 +35,7 @@ is `docs/AUDIT.md`; new assistants start with `AGENTS.md`.
 
 | Who | Task | Files / areas | Since |
 |---|---|---|---|
+| Claude (gracia-fab) | Product colours (variants) with their own stock: shop, checkout, till, barcodes, stock | Product + StockMovement models, services/stock.js, orders, storeSales, ProductDetail, cart, AdminProducts, AdminTill | 1 Dec |
 
 ## Open questions
 
