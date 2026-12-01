@@ -59,7 +59,7 @@ export const postPurchase = async (req, res) => {
     res.locals.activity = {
       targetType: "purchase",
       targetId: String(purchase._id),
-      summary: `Delivery from ${purchase.supplierName}${purchase.invoiceRef ? ` (invoice ${purchase.invoiceRef})` : ""}: ${purchase.items.map((i) => `${i.quantity}× ${i.name} at ${naira(i.unitCost)}`).join(", ")}; total ${naira(purchase.total)}`,
+      summary: `Delivery from ${purchase.supplierName}${purchase.invoiceRef ? ` (invoice ${purchase.invoiceRef})` : ""}: ${purchase.items.map((i) => `${i.quantity}× ${i.name}${i.variantName ? ` (${i.variantName})` : ""} at ${naira(i.unitCost)}`).join(", ")}; total ${naira(purchase.total)}`,
       changes: { total: purchase.total, items: purchase.items.length },
     };
     res.status(201).json(purchase);

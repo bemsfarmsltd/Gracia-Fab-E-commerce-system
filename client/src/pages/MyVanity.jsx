@@ -9,6 +9,7 @@ import { useToast } from "../hooks/useToast";
 import { useBeautyProfile } from "../hooks/useBeautyProfile";
 import { greeting, profileFromDevice, todayInNigeria, longDate, shortDate, countdownText } from "../utils/vanity";
 import "../styles/MyVanity.css";
+import { useChooseColour } from "../hooks/useChooseColour";
 
 // My Vanity: the signed-in customer's private home. Everything on it comes
 // from their own account (GET /api/vanity) and real, in-stock products.
@@ -164,6 +165,7 @@ function ProfileEditor({ profile, options, onSave, onCancel, saving }) {
 function MyVanity({ onCartOpen }) {
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
   const { profile: deviceProfile } = useBeautyProfile() || {};
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -230,6 +232,7 @@ function MyVanity({ onCartOpen }) {
   };
 
   const addToBag = (p) => {
+    if (chooseColour(p)) return;
     addToCart({ _id: p._id, name: p.name, price: p.price, image: p.image });
     addToast(`Added "${p.name}" to your bag`, "cart");
     onCartOpen?.();

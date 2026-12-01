@@ -10,6 +10,8 @@ import LoyaltyWidget from "../components/LoyaltyWidget";
 import SEO from "../components/SEO";
 import API_URL from "../config";
 import "../styles/Dashboard.css";
+import { useChooseColour } from "../hooks/useChooseColour";
+import { hasColours } from "../utils/colours";
 
 const DEFAULT_ADDRESS =
   "No 60 Enugu Road by Igbere Street, Umuahia, Abia, 440233 Umuahia Oyo, Nigeria";
@@ -575,6 +577,7 @@ function Dashboard({ onCartOpen }) {
   const { profile, updateProfile, resetProfile } = useBeautyProfile();
   const toastContext = useToast();
   const navigate = useNavigate();
+  const chooseColour = useChooseColour();
   const location = useLocation();
 
   const handleBack = () => {
@@ -816,7 +819,12 @@ function Dashboard({ onCartOpen }) {
 
   const handleBuyAgain = (order) => {
     if (order.orderItems && order.orderItems.length > 0) {
-      order.orderItems.forEach((item) => addToCart(item));
+      // Each line again, in the colour it was bought in.
+      order.orderItems.forEach((item) => {
+        const line = { ...item, _id: item.product?._id || item.product || item._id };
+        if (item.variant) addToCart(line, 1, { _id: item.variant, name: item.variantName, price: item.price, image: item.image });
+        else addToCart(line);
+      });
     } else {
       addToCart({
         _id: order._id,
@@ -895,7 +903,8 @@ function Dashboard({ onCartOpen }) {
   // Bulk reorder entire routine
   const handleReorderEntireRoutine = () => {
     activeRoutineSteps.forEach((s) => {
-      if (s.product) {
+      // Products in colours need one chosen on their page.
+      if (s.product && !hasColours(s.product)) {
         addToCart(s.product);
       }
     });
@@ -906,6 +915,7 @@ function Dashboard({ onCartOpen }) {
 
   // Add individual step item
   const handleAddStepToBag = (product, stepName) => {
+    if (chooseColour(product)) return;
     addToCart(product);
     notify(`Added ${product.name || stepName} to bag!`);
     if (onCartOpen) onCartOpen();

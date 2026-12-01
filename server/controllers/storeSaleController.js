@@ -53,7 +53,7 @@ export const postSale = async (req, res) => {
     res.locals.activity = {
       targetType: "sale",
       targetId: String(sale._id),
-      summary: `Shop sale ${saleNumber(sale.number)}: ${sale.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}, ${naira(sale.total)} by ${sale.paymentMethod}`,
+      summary: `Shop sale ${saleNumber(sale.number)}: ${sale.items.map((i) => `${i.quantity}× ${i.name}${i.variantName ? ` (${i.variantName})` : ""}`).join(", ")}, ${naira(sale.total)} by ${sale.paymentMethod}`,
       changes: { total: sale.total, paymentMethod: sale.paymentMethod, items: sale.items.length, ...(sale.pointsAwarded ? { pointsAwarded: sale.pointsAwarded } : {}) },
     };
     // customerPoints: the customer's new balance, for the receipt.

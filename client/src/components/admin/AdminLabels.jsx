@@ -17,6 +17,25 @@ async function api(path, options = {}) {
   return data;
 }
 
+// One label row per product, or per colour for products in colours (each
+// colour has its own code, e.g. GF-000012-2, and its own price and stock).
+const labelRows = (products) =>
+  products.flatMap((p) =>
+    p.variants?.length
+      ? p.variants.map((v) => ({
+          key: `${p._id}:${v._id}`,
+          _id: p._id,
+          variantId: v._id,
+          name: `${p.name} (${v.name})`,
+          productName: p.name,
+          price: v.price ?? p.price,
+          sku: v.sku,
+          barcode: v.barcode,
+          stock: v.stock ?? 0,
+        }))
+      : [{ ...p, key: String(p._id), productName: p.name }],
+  );
+
 function Label({ product }) {
   const svg = useRef(null);
   useEffect(() => { drawBarcode(svg.current, product.barcode, { height: 34, width: 1.4, fontSize: 11 }); }, [product.barcode]);
@@ -32,7 +51,7 @@ function Label({ product }) {
 export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
-  const [counts, setCounts] = useState({}); // productId → labels
+  const [counts, setCounts] = useState({}); // row key (product, or product:colour) → labels
   const [skip, setSkip] = useState(0); // labels already used on the first sheet
   const [preview, setPreview] = useState(false);
   const canEdit = can(user, "products.edit");
@@ -48,19 +67,20 @@ export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
+  const rows = useMemo(() => labelRows(products), [products]);
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products
+    return rows
       .filter((p) => !q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q) || (p.barcode || "").includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [products, search]);
+      .sort((a, b) => a.productName.localeCompare(b.productName)); // colours stay in the order the owner set
+  }, [rows, search]);
 
   const setCount = (id, n) => setCounts((c) => ({ ...c, [id]: Math.max(0, Math.min(500, n || 0)) }));
   const labels = useMemo(() => {
     const list = [];
-    for (const p of products) for (let i = 0; i < (counts[p._id] || 0); i++) if (p.barcode) list.push(p);
+    for (const p of rows) for (let i = 0; i < (counts[p.key] || 0); i++) if (p.barcode) list.push(p);
     return list;
-  }, [products, counts]);
+  }, [rows, counts]);
   const total = labels.length;
   const cells = [...Array(Math.min(skip, PER_SHEET - 1)).fill(null), ...labels];
   const sheets = [];
@@ -68,8 +88,15 @@ export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
 
   const setBarcode = async (p, value) => {
     try {
-      const updated = await api(`/api/admin/products/${p._id}/barcode`, { method: "PUT", body: JSON.stringify({ barcode: value }) });
-      setProducts((list) => list.map((x) => (x._id === p._id ? { ...x, sku: updated.sku, barcode: updated.barcode } : x)));
+      const updated = await api(`/api/admin/products/${p._id}/barcode`, {
+        method: "PUT",
+        body: JSON.stringify({ barcode: value, ...(p.variantId ? { variantId: p.variantId } : {}) }),
+      });
+      setProducts((list) => list.map((x) => {
+        if (x._id !== p._id) return x;
+        if (!p.variantId) return { ...x, sku: updated.sku, barcode: updated.barcode };
+        return { ...x, variants: x.variants.map((v) => (v._id === p.variantId ? { ...v, barcode: updated.barcode } : v)) };
+      }));
       setAdminNotice?.(`"${p.name}" now scans as ${updated.barcode} (${updated.barcodeType}).`);
     } catch (err) {
       setAdminError?.(err.message);
@@ -113,7 +140,7 @@ export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
             <button
               type="button"
               className="labels-btn-secondary"
-              onClick={() => setCounts(Object.fromEntries(products.filter((p) => p.stock > 0).map((p) => [p._id, p.stock])))}
+              onClick={() => setCounts(Object.fromEntries(rows.filter((p) => p.stock > 0).map((p) => [p.key, p.stock])))}
             >
               One label per item in stock
             </button>
@@ -151,7 +178,7 @@ export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
                 const isShopCode = p.barcode && barcodeFormat(p.barcode) === "CODE128";
                 const stock = p.stock ?? 0;
                 return (
-                  <tr key={p._id}>
+                  <tr key={p.key}>
                     <td className="labels-cell-name" data-label="Product">
                       <span className="labels-prod-name">{p.name}</span>
                     </td>
@@ -196,9 +223,9 @@ export default function AdminLabels({ user, setAdminError, setAdminNotice }) {
                         inputMode="numeric"
                         disabled={!p.barcode}
                         aria-label={`Labels for ${p.name}`}
-                        value={counts[p._id] || ""}
+                        value={counts[p.key] || ""}
                         placeholder="0"
-                        onChange={(e) => setCount(p._id, parseInt(e.target.value, 10))}
+                        onChange={(e) => setCount(p.key, parseInt(e.target.value, 10))}
                       />
                     </td>
                   </tr>

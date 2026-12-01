@@ -35,6 +35,9 @@ function RecordForm({ product, onDone, setAdminError }) {
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Products in colours: which colour was delivered, returned or written off.
+  const colours = product.variants || [];
+  const [variantId, setVariantId] = useState("");
   const chosen = RECORDABLE.find((r) => r.id === reason);
   const submit = async (e) => {
     e.preventDefault();
@@ -42,7 +45,7 @@ function RecordForm({ product, onDone, setAdminError }) {
     try {
       const res = await api("/api/admin/stock/movements", {
         method: "POST",
-        body: JSON.stringify({ productId: product._id, reason, quantity: parseInt(quantity, 10), ...(note.trim() ? { note: note.trim() } : {}) }),
+        body: JSON.stringify({ productId: product._id, ...(variantId ? { variantId } : {}), reason, quantity: parseInt(quantity, 10), ...(note.trim() ? { note: note.trim() } : {}) }),
       });
       setQuantity(""); setNote("");
       onDone(res);
@@ -59,13 +62,21 @@ function RecordForm({ product, onDone, setAdminError }) {
           {RECORDABLE.map((r) => <option key={r.id} value={r.id}>{r.label} ({r.sign > 0 ? "adds" : "takes off"})</option>)}
         </select>
       </label>
+      {colours.length > 0 && (
+        <label>Colour
+          <select required value={variantId} onChange={(e) => setVariantId(e.target.value)}>
+            <option value="">Choose a colour</option>
+            {colours.map((v) => <option key={v._id} value={v._id}>{v.name} ({v.stock ?? 0} in stock)</option>)}
+          </select>
+        </label>
+      )}
       <label>How many
         <input inputMode="numeric" required value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ""))} placeholder="0" />
       </label>
       <label className="logs-record-note">Note (optional)
         <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={chosen.sign > 0 ? "e.g. invoice number" : "e.g. jar cracked"} />
       </label>
-      <button type="submit" className="btn-admin-save" disabled={busy || !(parseInt(quantity, 10) > 0)}>
+      <button type="submit" className="btn-admin-save" disabled={busy || !(parseInt(quantity, 10) > 0) || (colours.length > 0 && !variantId)}>
         {busy ? "Saving…" : chosen.sign > 0 ? `Add ${quantity || ""}`.trim() : `Take off ${quantity || ""}`.trim()}
       </button>
     </form>
@@ -120,8 +131,17 @@ export default function AdminStockHistory({ productId: initialProductId, setAdmi
   }, [summary]);
 
   const recorded = (res) => {
-    setAdminNotice?.(`${res.movement?.reasonLabel || "Recorded"}: ${product.name} now has ${res.stock} in stock.`);
-    setProducts((list) => list.map((p) => (p._id === product._id ? { ...p, stock: res.stock } : p)));
+    const colour = res.movement?.variantName;
+    setAdminNotice?.(
+      `${res.movement?.reasonLabel || "Recorded"}: ${product.name}${colour ? ` (${colour})` : ""} now has ${colour ? res.variantStock : res.stock} in stock.`,
+    );
+    setProducts((list) => list.map((p) => (p._id === product._id
+      ? {
+          ...p,
+          stock: res.stock,
+          ...(colour && p.variants ? { variants: p.variants.map((v) => (String(v._id) === String(res.movement.variant) ? { ...v, stock: res.variantStock } : v)) } : {}),
+        }
+      : p)));
     load(1);
   };
 
@@ -175,6 +195,9 @@ export default function AdminStockHistory({ productId: initialProductId, setAdmi
             <div>
               <p className="logs-eyebrow">In stock now</p>
               <p className="logs-big">{product.stock ?? 0}</p>
+              {product.variants?.length > 0 && (
+                <p className="logs-muted">{product.variants.map((v) => `${v.name}: ${v.stock ?? 0}`).join(" · ")}</p>
+              )}
             </div>
             {data.reconciliation && (
               data.reconciliation.matches
@@ -198,9 +221,11 @@ export default function AdminStockHistory({ productId: initialProductId, setAdmi
                 <p className="logs-row-title">
                   {m.reasonLabel}
                   {!product && <> · <button type="button" className="labels-link logs-inline" onClick={() => setProductId(String(m.product))}>{m.productName}</button></>}
+                  {m.variantName && <> · {m.variantName}</>}
                 </p>
                 <p className="logs-muted">
                   {when(m.createdAt)}{m.actorName ? ` · ${m.actorName}` : ""}{m.orderNumber ? ` · order #${m.orderNumber}` : ""}{m.note ? ` · ${m.note}` : ""}
+                  {m.variantName && m.variantBalanceAfter !== undefined && m.variantBalanceAfter !== null ? ` · ${m.variantBalanceAfter} ${m.variantName} left` : ""}
                 </p>
               </div>
               <span className="logs-balance" title="In stock after this">{m.balanceAfter}<span className="logs-muted"> left</span></span>

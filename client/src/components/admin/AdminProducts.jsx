@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect } from "react";
 import API_URL from "../../config";
 import { can } from "../../utils/portal";
 import { useCategories, forgetShopCategories } from "../../hooks/useCategories";
+import AdminColourEditor from "./AdminColourEditor";
+import { coloursToForm, coloursToRequest, colourProblem } from "../../utils/colourForm";
 
 // The "+ Add a new category…" choice in the form's Category list.
 const ADD_NEW = "__add_new__";
@@ -16,7 +18,7 @@ const STOCK_FILTERS = [
 const FIELD_LABELS = {
   name: "Name", description: "Description", price: "Price", image: "Main image",
   secondaryImage: "Second image", category: "Department", subcategory: "Category", brand: "Brand", stock: "Stock",
-  tags: "Tags", isFeatured: "Featured",
+  tags: "Tags", isFeatured: "Featured", variants: "Colours",
 };
 
 const INITIAL_FORM = {
@@ -31,6 +33,7 @@ const INITIAL_FORM = {
   stock: "10",
   tags: "",
   isFeatured: false,
+  colours: [],
 };
 
 export default function AdminProducts({
@@ -109,7 +112,8 @@ export default function AdminProducts({
           const desc = (p.description || "").toLowerCase();
           const sku = (p.sku || "").toLowerCase();
           const barcode = (p.barcode || "").toLowerCase();
-          if (!name.includes(q) && !brand.includes(q) && !tags.includes(q) && !desc.includes(q) && !sku.includes(q) && !barcode.includes(q)) {
+          const colours = (p.variants || []).map((v) => `${v.name} ${v.sku || ""} ${v.barcode || ""}`).join(" ").toLowerCase();
+          if (!name.includes(q) && !brand.includes(q) && !tags.includes(q) && !desc.includes(q) && !sku.includes(q) && !barcode.includes(q) && !colours.includes(q)) {
             return false;
           }
         }
@@ -189,6 +193,7 @@ export default function AdminProducts({
       stock: product.stock ?? "10",
       tags: Array.isArray(product.tags) ? product.tags.join(", ") : (product.tags || ""),
       isFeatured: Boolean(product.isFeatured),
+      colours: coloursToForm(product.variants),
     });
     setFormError("");
     setFormSuccess("");
@@ -217,6 +222,32 @@ export default function AdminProducts({
       setDeletingId(null);
     }
   };
+
+  // Upload one image (Cloudinary through the server) and return its URL.
+  const uploadImageFile = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.onload = async () => {
+        try {
+          const base64 = reader.result.replace(/^data:image\/[a-z]+;base64,/, "");
+          const res = await fetch(`${API_URL}/api/admin/upload`, {
+            method: "POST",
+            headers: getHeaders ? getHeaders() : {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+            body: JSON.stringify({ imageBase64: base64, mimeType: file.type }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || "Upload failed");
+          resolve(data.url);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
 
   // Cloudinary image upload handler
   const handleImageUpload = async (e, field = "image") => {
@@ -279,6 +310,11 @@ export default function AdminProducts({
     if (!productForm.name || !productForm.price || !productForm.image || !productForm.description) {
       return setFormError("Please fill in all required fields (Name, Price, Image, Description).");
     }
+    const problem = colourProblem(productForm.colours);
+    if (problem) return setFormError(problem);
+    const withColours = productForm.colours.length > 0;
+    // Colours are sent when the product has them, or had them (to remove them all).
+    const sendColours = withColours || (editProduct?.variants?.length ?? 0) > 0;
 
     try {
       const url = editProduct
@@ -295,10 +331,13 @@ export default function AdminProducts({
         method,
         headers: getHeaders ? getHeaders() : { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...productForm,
+          ...Object.fromEntries(Object.entries(productForm).filter(([k]) => k !== "colours")),
           price: Number(productForm.price),
-          stock: Number(productForm.stock),
+          // With colours, stock is counted per colour in Inventory. A new
+          // product starts at 0; an existing one's count moves to its first colour.
+          stock: withColours ? (editProduct ? undefined : 0) : Number(productForm.stock),
           tags: tagsArray,
+          ...(sendColours ? { variants: coloursToRequest(productForm.colours) } : {}),
         }),
       });
 
@@ -543,6 +582,15 @@ export default function AdminProducts({
                     </div>
                   )}
 
+                  {product.variants?.length > 0 && (
+                    <div className="admin-prod-colours" title={product.variants.map((v) => `${v.name}: ${v.stock ?? 0}`).join("\n")}>
+                      {product.variants.slice(0, 6).map((v) => (
+                        <span key={v._id} className="admin-prod-colour-dot" style={{ background: v.swatch || "var(--surface-3)" }} />
+                      ))}
+                      <span>{product.variants.length} colour{product.variants.length === 1 ? "" : "s"}</span>
+                    </div>
+                  )}
+
                   <div className="admin-prod-meta-row">
                     <span className="admin-prod-price">{displayPrice}</span>
                     {renderStockPill(product.stock)}
@@ -610,6 +658,11 @@ export default function AdminProducts({
                         <div className="tbl-prod-info">
                           <span className="tbl-prod-name">{product.name}</span>
                           <span className="tbl-prod-brand">{product.brand || "—"}</span>
+                          {product.variants?.length > 0 && (
+                            <span className="tbl-prod-codes">
+                              {product.variants.length} colour{product.variants.length === 1 ? "" : "s"}: {product.variants.map((v) => v.name).join(", ")}
+                            </span>
+                          )}
                           {(product.sku || product.barcode) && (
                             <span className="tbl-prod-codes">
                               {product.sku ? `Code: ${product.sku}` : ""}
@@ -796,17 +849,24 @@ export default function AdminProducts({
                   </select>
                 </div>
 
-                {/* Stock Count */}
+                {/* Stock Count: per colour (Inventory) when the product has colours */}
                 <div className="form-group">
                   <label htmlFor="prod-form-stock">Stock Count</label>
-                  <input
-                    id="prod-form-stock"
-                    type="number"
-                    min="0"
-                    value={productForm.stock}
-                    onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })}
-                    placeholder="e.g. 10"
-                  />
+                  {productForm.colours.length > 0 ? (
+                    <p className="prod-form-stock-note" id="prod-form-stock">
+                      Counted per colour in Inventory
+                      {editProduct ? ` (${editProduct.stock ?? 0} in total)` : ""}.
+                    </p>
+                  ) : (
+                    <input
+                      id="prod-form-stock"
+                      type="number"
+                      min="0"
+                      value={productForm.stock}
+                      onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })}
+                      placeholder="e.g. 10"
+                    />
+                  )}
                 </div>
 
                 {/* Tags */}
@@ -883,6 +943,15 @@ export default function AdminProducts({
                   placeholder="Accurate description from supplier packaging..."
                 />
               </div>
+
+              {/* Colours customers choose from on the product page */}
+              <AdminColourEditor
+                value={productForm.colours}
+                onChange={(colours) => setProductForm((prev) => ({ ...prev, colours }))}
+                uploadImage={uploadImageFile}
+                basePrice={Number(productForm.price) || 0}
+                formatPrice={formatPrice}
+              />
 
               {/* Featured Checkbox */}
               <div className="form-group form-checkbox">

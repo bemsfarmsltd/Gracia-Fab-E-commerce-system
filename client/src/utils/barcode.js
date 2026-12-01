@@ -26,14 +26,28 @@ export function codeCandidates(input) {
   const upper = raw.toUpperCase();
   const set = new Set([raw, upper, raw.replace(/[\s-]/g, "")]);
   if (/^GF-?\d{1,6}$/.test(upper)) set.add(`GF-${upper.replace(/\D/g, "").padStart(6, "0")}`);
+  // A colour's code: "gf12-2" → "GF-000012-2".
+  const colour = upper.match(/^GF-?(\d{1,6})-(\d{1,3})$/);
+  if (colour) set.add(`GF-${colour[1].padStart(6, "0")}-${Number(colour[2])}`);
   return [...set];
+}
+
+// What a code belongs to: { product, variant } (variant is the colour for a
+// colour's own code, null for a product's code), or null.
+export function findByCode(products, input) {
+  const wanted = codeCandidates(input);
+  if (!wanted.length) return null;
+  for (const p of products) {
+    if (wanted.includes(p.barcode) || wanted.includes(p.sku)) return { product: p, variant: null };
+    const variant = (p.variants || []).find((v) => wanted.includes(v.barcode) || wanted.includes(v.sku));
+    if (variant) return { product: p, variant };
+  }
+  return null;
 }
 
 // The product (from a loaded list) a code belongs to, or null.
 export function findProductByCode(products, input) {
-  const wanted = codeCandidates(input);
-  if (!wanted.length) return null;
-  return products.find((p) => wanted.includes(p.barcode) || wanted.includes(p.sku)) || null;
+  return findByCode(products, input)?.product || null;
 }
 
 // Draws a barcode into an <svg> element. JsBarcode is loaded on demand so

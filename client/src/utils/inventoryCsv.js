@@ -4,6 +4,33 @@
 // Columns: id, name, category, stock. Rows are matched by id; name and
 // category are there so a person can tell which product is which (and as a
 // fallback match by exact name if the id cell was mangled).
+//
+// A product in colours has one row per colour: id "productId:colourId",
+// name "Body Wave Wig (Brown)".
+
+// One stock row per product, or per colour for products that come in colours.
+// Each row: { _id, name, category, brand, stock, product, productId?, variantId?, colour? }
+export function stockRows(products) {
+  return products.flatMap((p) =>
+    p.variants?.length
+      ? p.variants.map((v) => ({
+          _id: `${p._id}:${v._id}`,
+          productId: String(p._id),
+          variantId: String(v._id),
+          colour: v.name,
+          name: `${p.name} (${v.name})`,
+          category: p.category,
+          brand: p.brand,
+          stock: v.stock ?? 0,
+          product: p,
+        }))
+      : [{ ...p, product: p }],
+  );
+}
+
+// The PUT /api/admin/products/stock update for a row.
+export const stockUpdate = (row, stock) =>
+  row.variantId ? { id: row.productId, variantId: row.variantId, stock } : { id: String(row._id), stock };
 
 const BOM = String.fromCharCode(0xfeff);
 const BOM_RE = new RegExp(`^${BOM}`);
@@ -15,7 +42,7 @@ function escapeCell(value) {
 }
 
 export function buildInventoryCsv(products) {
-  const rows = products.map((p) => [p._id, p.name, p.category, p.stock ?? ""]);
+  const rows = stockRows(products).map((p) => [p._id, p.name, p.category, p.stock ?? ""]);
   // A byte-order mark (BOM) so Excel opens it as UTF-8 and keeps characters like ₦ and ×.
   return (
     BOM +
@@ -73,6 +100,8 @@ export function parseCsv(text) {
 // Blank stock cells are skipped (not zeroed), so a half-filled sheet only
 // changes what was actually filled in.
 export function readInventoryCsv(text, products) {
+  // Products and colours alike, each as a row (stockRows).
+  products = stockRows(products);
   const rows = parseCsv(text);
   if (rows.length === 0) {
     return { updates: [], unchanged: 0, skipped: [], error: "The file is empty." };
@@ -134,7 +163,7 @@ export function readInventoryCsv(text, products) {
       unchanged += 1;
       return;
     }
-    updates.push({ id, stock });
+    updates.push(stockUpdate(product, stock));
   });
 
   return { updates, unchanged, skipped };

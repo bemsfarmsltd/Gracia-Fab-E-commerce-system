@@ -224,7 +224,7 @@ export default function AdminOrderInvoice({ order, formatPrice, onClose }) {
                     return (
                       <tr key={item._id || `${item.name}-${index}`}>
                         <td className="col-item">
-                          <span className="invoice-item-name">{item.name}</span>
+                          <span className="invoice-item-name">{item.name}{item.variantName ? ` (${item.variantName})` : ""}</span>
                         </td>
                         <td className="col-qty">{qty}</td>
                         <td className="col-price">{fmt(unitPrice)}</td>

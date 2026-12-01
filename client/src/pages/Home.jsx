@@ -12,6 +12,9 @@ import BookingOptions from "../components/BookingOptions";
 import API_URL from "../config";
 import { isOutOfStock, stockLabel } from "../utils/stock";
 import "../styles/YslHome.css";
+import { useChooseColour } from "../hooks/useChooseColour";
+import ColourSwatches from "../components/ColourSwatches";
+import { cardPrice } from "../utils/colours";
 
 
 // Only what the store actually does today. Claims the owner hasn't confirmed
@@ -58,6 +61,7 @@ const byNewest = (a, b) => String(b.createdAt || b._id).localeCompare(String(a.c
 function Home({ onCartOpen }) {
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
   const [openFaq, setOpenFaq] = useState(null);
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
   // The real catalogue, so every product, photo and price here is one we sell.
@@ -115,6 +119,7 @@ function Home({ onCartOpen }) {
       e.stopPropagation();
     }
     if (!product) return;
+    if (chooseColour(product)) return;
     addToCart({
       _id: product._id,
       name: product.name,
@@ -344,8 +349,9 @@ function Home({ onCartOpen }) {
                     </h3>
                     <div className="new-item-meta">
                       <span className="new-item-rating">{stockLabel(item)}</span>
-                      <span className="new-item-price">₦{Number(item.price).toLocaleString()}</span>
+                      <span className="new-item-price">{cardPrice(item, (n) => `₦${Number(n).toLocaleString()}`)}</span>
                     </div>
+                    <ColourSwatches product={item} />
                   </div>
                 </article>
               );

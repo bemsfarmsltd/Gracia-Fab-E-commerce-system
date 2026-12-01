@@ -508,3 +508,9 @@
     padding: 1.25rem 1.5rem;
   }
 }
+
+.drawer-item-colour {
+  margin: 0.1rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}

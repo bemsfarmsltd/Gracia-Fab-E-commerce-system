@@ -9,6 +9,9 @@ import { useToast } from "../hooks/useToast";
 import API_URL from "../config";
 import { isOutOfStock } from "../utils/stock";
 import { useCategories } from "../hooks/useCategories";
+import { useChooseColour } from "../hooks/useChooseColour";
+import ColourSwatches from "../components/ColourSwatches";
+import { cardPrice } from "../utils/colours";
 
 // Departments (Skincare, Body care, ...) and the categories inside them
 // (Serums, Bar soaps, ...) come from the owner's Categories screen.
@@ -85,6 +88,8 @@ function Products({ onCartOpen }) {
 
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  // Products in colours open their page to choose one.
+  const chooseColour = useChooseColour();
 
   // Fetch full product catalog
   useEffect(() => {
@@ -352,6 +357,7 @@ function Products({ onCartOpen }) {
     e.preventDefault();
     e.stopPropagation();
     if (!product) return;
+    if (chooseColour(product)) return;
     addToCart({
       _id: product._id,
       name: product.name,
@@ -1072,7 +1078,7 @@ function Products({ onCartOpen }) {
                       {/* Price Row */}
                       <div className="card-price-row">
                         <span className="card-current-price">
-                          {formatPrice(product.price)}
+                          {cardPrice(product, formatPrice)}
                         </span>
                         {product.originalPrice && product.originalPrice > product.price && (
                           <span className="card-strikethrough-price">
@@ -1080,6 +1086,8 @@ function Products({ onCartOpen }) {
                           </span>
                         )}
                       </div>
+
+                      <ColourSwatches product={product} />
 
                       {/* Touch-Friendly Direct Add Button for Mobile */}
                       <button
@@ -1148,9 +1156,10 @@ function Products({ onCartOpen }) {
                     </div>
 
                     <div className="list-card-right">
+                      <ColourSwatches product={product} />
                       <div className="card-price-row">
                         <span className="card-current-price">
-                          {formatPrice(product.price)}
+                          {cardPrice(product, formatPrice)}
                         </span>
                         {product.originalPrice && product.originalPrice > product.price && (
                           <span className="card-strikethrough-price">

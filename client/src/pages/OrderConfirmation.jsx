@@ -78,7 +78,7 @@ function OrderConfirmation() {
                 <div key={i} className="confirmation-item">
                   <img src={item.image} alt={item.name} />
                   <span>
-                    {item.name} × {item.quantity}
+                    {item.name}{item.variantName ? ` (${item.variantName})` : ""} × {item.quantity}
                   </span>
                   <span>{formatPrice(item.price * item.quantity)}</span>
                 </div>

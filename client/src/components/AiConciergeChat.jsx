@@ -4,6 +4,7 @@ import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import API_URL from "../config";
 import "./AiConciergeChat.css";
+import { useChooseColour } from "../hooks/useChooseColour";
 
 const QUICK_PROMPTS = [
   "✨ Recommend skincare for dark spots",
@@ -76,6 +77,7 @@ function AiConciergeChat({ onCartOpen }) {
 
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
 
   // Scroll to bottom on new message or when typing indicator appears
   useEffect(() => {
@@ -108,6 +110,7 @@ function AiConciergeChat({ onCartOpen }) {
   const handleAddToCart = useCallback(
     (product) => {
       if (!product) return;
+      if (chooseColour(product)) return;
       addToCart({
         _id: product._id,
         name: product.name,
@@ -121,7 +124,7 @@ function AiConciergeChat({ onCartOpen }) {
         onCartOpen();
       }
     },
-    [addToCart, addToast, onCartOpen]
+    [addToCart, addToast, onCartOpen, chooseColour]
   );
 
   const handleResetChat = () => {

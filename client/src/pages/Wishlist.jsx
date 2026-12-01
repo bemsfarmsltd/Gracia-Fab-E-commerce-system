@@ -8,11 +8,13 @@ import WishlistButton from "../components/WishlistButton";
 import "../styles/Wishlist.css";
 import SEO from "../components/SEO";
 import API_URL from "../config";
+import { useChooseColour } from "../hooks/useChooseColour";
 
 function Wishlist() {
   const { user } = useAuth();
   const { addToCart } = useCart();
   const navigate = useNavigate();
+  const chooseColour = useChooseColour();
   const [wishlist, setWishlist] = useState([]);
   const [savedRecs, setSavedRecs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +64,7 @@ function Wishlist() {
   }, [user]);
 
   const handleAddToCart = (product) => {
+    if (chooseColour(product)) return;
     addToCart(product);
     setAddedId(product._id);
     setTimeout(() => setAddedId(null), 2000);

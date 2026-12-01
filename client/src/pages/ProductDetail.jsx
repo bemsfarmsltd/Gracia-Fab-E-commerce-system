@@ -10,6 +10,8 @@ import API_URL, { SITE_URL } from "../config";
 import "../styles/ProductDetail.css";
 import { isOutOfStock, stockLabel } from "../utils/stock";
 import { useCategories } from "../hooks/useCategories";
+import { hasColours, firstAvailableColour } from "../utils/colours";
+import { useChooseColour } from "../hooks/useChooseColour";
 
 // Vouchers shown on this page come from the server (GET /api/vouchers/public:
 // active codes marked "show on product page"), with labels built from each
@@ -57,6 +59,7 @@ export default function ProductDetail({ onCartOpen }) {
   const { addToCart } = useCart();
   const { user } = useAuth();
   const toast = useToast();
+  const sendToColours = useChooseColour();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +70,9 @@ export default function ProductDetail({ onCartOpen }) {
 
   // Buy box state
   const [quantity, setQuantity] = useState(1);
+  // Products that come in colours (e.g. a wig in Black, Brown, Blonde): the
+  // colour chosen. Starts on the first colour in stock.
+  const [colourId, setColourId] = useState(null);
   const [added, setAdded] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [copiedVoucher, setCopiedVoucher] = useState(null);
@@ -102,6 +108,7 @@ export default function ProductDetail({ onCartOpen }) {
         setLoading(true);
         setActiveImageIndex(0);
         setQuantity(1);
+        setColourId(null);
 
         const response = await fetch(`${API_URL}/api/products/${id}`);
         if (!response.ok) {
@@ -177,7 +184,19 @@ export default function ProductDetail({ onCartOpen }) {
 
   const gallery = useMemo(() => getProductGallery(product), [product]);
 
-  const activeImage = gallery[activeImageIndex] || product?.image;
+  const colours = hasColours(product) ? product.variants : [];
+  const colour = colours.find((v) => v._id === colourId) || (colours.length ? firstAvailableColour(product) || colours[0] : null);
+  // A colour with its own photo shows it first.
+  const activeImage = (activeImageIndex === 0 && colour?.image) || gallery[activeImageIndex] || product?.image;
+  // What the price and stock line show: the colour's, when it has colours.
+  const price = colour?.price ?? product?.price;
+  const stockSource = colour ? { stock: colour.stock } : product;
+  const available = Number(stockSource?.stock) || 0;
+  const chooseColour = (v) => {
+    setColourId(v._id);
+    setActiveImageIndex(0);
+    setQuantity(1);
+  };
 
   // A crossed-out price and "% OFF" only when the product really has a higher
   // original price stored. Never invent one: a made-up discount is a false
@@ -195,15 +214,15 @@ export default function ProductDetail({ onCartOpen }) {
     return Math.round(((originalPrice - product.price) / originalPrice) * 100);
   }, [product, originalPrice]);
 
-  const outOfStock = isOutOfStock(product);
+  const outOfStock = isOutOfStock(stockSource);
 
   // Add to Bag action
   const handleAddToCart = () => {
     if (!product || outOfStock) return;
-    addToCart(product, quantity);
+    addToCart(product, quantity, colour);
     setAdded(true);
     if (toast?.addToast) {
-      toast.addToast(`Added ${quantity}× "${product.name}" to your bag 🛍️`, "cart");
+      toast.addToast(`Added ${quantity}× "${product.name}"${colour ? ` in ${colour.name}` : ""} to your bag 🛍️`, "cart");
     }
     if (onCartOpen) onCartOpen();
     if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
@@ -213,7 +232,7 @@ export default function ProductDetail({ onCartOpen }) {
   // Buy Now action: adds to bag and triggers checkout/cart immediately
   const handleBuyNow = () => {
     if (!product || outOfStock) return;
-    addToCart(product, quantity);
+    addToCart(product, quantity, colour);
     if (onCartOpen) onCartOpen();
     navigate("/checkout");
   };
@@ -517,7 +536,7 @@ export default function ProductDetail({ onCartOpen }) {
 
             {/* Price Box */}
             <div className="pdp-price-block">
-              <span className="pdp-current-price">{formatNaira(product.price)}</span>
+              <span className="pdp-current-price">{formatNaira(price)}</span>
               {originalPrice > product.price && (
                 <span className="pdp-original-price">{formatNaira(originalPrice)}</span>
               )}
@@ -530,11 +549,40 @@ export default function ProductDetail({ onCartOpen }) {
 
             {/* Product Options / Specifications */}
             <div className="pdp-options-section">
+              {colours.length > 0 && (
+                <div className="pdp-colour-picker">
+                  <p className="pdp-option-label" id="pdp-colour-label">
+                    Colour: <strong className="pdp-colour-current">{colour?.name}</strong>
+                  </p>
+                  <div className="pdp-colour-swatches" role="radiogroup" aria-labelledby="pdp-colour-label">
+                    {colours.map((v) => {
+                      const soldOut = !(Number(v.stock) > 0);
+                      const selected = colour?._id === v._id;
+                      return (
+                        <button
+                          key={v._id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`pdp-colour-swatch${selected ? " is-selected" : ""}${soldOut ? " is-sold-out" : ""}`}
+                          onClick={() => chooseColour(v)}
+                          aria-label={`${v.name}${soldOut ? ", sold out" : ""}${v.price != null && v.price !== product.price ? `, ${formatNaira(v.price)}` : ""}`}
+                          title={soldOut ? `${v.name} (sold out)` : v.name}
+                        >
+                          {v.swatch && <span className="pdp-colour-dot" style={{ background: v.swatch }} aria-hidden="true" />}
+                          <span className="pdp-colour-name">{v.name}</span>
+                          {soldOut && <span className="pdp-colour-soldout" aria-hidden="true">Sold out</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="pdp-option-row">
                 <span className="pdp-option-label">Stock:</span>
                 <span className={`pdp-stock-status ${outOfStock ? "out-of-stock" : "in-stock"}`}>
                   <span className="pdp-stock-pulse" />
-                  {stockLabel(product)}
+                  {colour && outOfStock ? `${colour.name} is sold out` : stockLabel(stockSource)}
                 </span>
               </div>
             </div>
@@ -556,8 +604,8 @@ export default function ProductDetail({ onCartOpen }) {
                   <button
                     type="button"
                     className="pdp-stepper-btn"
-                    onClick={() => setQuantity((q) => q + 1)}
-                    disabled={outOfStock}
+                    onClick={() => setQuantity((q) => Math.min(q + 1, available || q + 1))}
+                    disabled={outOfStock || (available > 0 && quantity >= available)}
                     aria-label="Increase quantity"
                   >
                     +
@@ -725,6 +773,7 @@ export default function ProductDetail({ onCartOpen }) {
                       type="button"
                       className="pdp-related-quick-add"
                       onClick={() => {
+                        if (sendToColours(item)) return;
                         addToCart(item);
                         if (toast?.addToast) toast.addToast(`Added "${item.name}" to bag! 🛍️`, "cart");
                         if (onCartOpen) onCartOpen();

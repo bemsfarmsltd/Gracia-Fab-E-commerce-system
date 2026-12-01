@@ -8,6 +8,8 @@ import { useToast } from "../hooks/useToast";
 import API_URL from "../config";
 import { isOutOfStock, stockLabel } from "../utils/stock";
 import "../styles/Compare.css";
+import { useChooseColour } from "../hooks/useChooseColour";
+import { hasColours } from "../utils/colours";
 
 // ── Common Active Ingredients Dictionary for AI Tagging ──
 const KNOWN_ACTIVES = [
@@ -118,6 +120,7 @@ function Compare({ onCartOpen }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
 
   const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -233,6 +236,7 @@ function Compare({ onCartOpen }) {
       addToast(`"${product.name}" is out of stock`, "error");
       return;
     }
+    if (chooseColour(product)) return;
     addToCart({
       _id: product._id,
       name: product.name,
@@ -245,7 +249,8 @@ function Compare({ onCartOpen }) {
 
   // Add all compared products to cart
   // Only the ones that can actually be bought.
-  const buyableProducts = selectedProducts.filter((p) => !isOutOfStock(p));
+  // Products in colours need one chosen on their page, so they're left out.
+  const buyableProducts = selectedProducts.filter((p) => !isOutOfStock(p) && !hasColours(p));
 
   const handleAddAllToCart = () => {
     if (buyableProducts.length === 0) return;
@@ -257,11 +262,10 @@ function Compare({ onCartOpen }) {
         image: p.image,
       });
     });
-    const skipped = selectedProducts.length - buyableProducts.length;
+    const inColours = selectedProducts.filter((p) => !isOutOfStock(p) && hasColours(p));
+    const skipped = selectedProducts.length - buyableProducts.length - inColours.length;
     addToast(
-      skipped
-        ? `Added ${buyableProducts.length} to your bag. ${skipped} out of stock.`
-        : `Added all ${buyableProducts.length} items to your bag! 🌟`,
+      `${skipped || inColours.length ? `Added ${buyableProducts.length} to your bag.` : `Added all ${buyableProducts.length} items to your bag! 🌟`}${skipped ? ` ${skipped} out of stock.` : ""}${inColours.length ? ` Choose a colour for ${inColours.map((p) => p.name).join(", ")} on its page.` : ""}`,
       "cart"
     );
     if (onCartOpen) onCartOpen();

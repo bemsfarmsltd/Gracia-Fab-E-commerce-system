@@ -4,6 +4,7 @@ import Footer from "../components/Footer";
 import { useCart } from "../hooks/useCart";
 import "../styles/Cart.css";
 import SEO from "../components/SEO";
+import { cartKey } from "../utils/colours";
 
 function Cart() {
   const { cartItems, removeFromCart, updateQuantity, cartTotal, clearCart } =
@@ -42,7 +43,7 @@ function Cart() {
             {/* Cart Items */}
             <div className="cart-items">
               {cartItems.map((item) => (
-                <div key={item._id} className="cart-item">
+                <div key={cartKey(item)} className="cart-item">
                   <img
                     src={item.image}
                     alt={item.name}
@@ -50,6 +51,7 @@ function Cart() {
                   />
                   <div className="cart-item-info">
                     <h3>{item.name}</h3>
+                    {item.variantName && <p className="cart-item-colour">Colour: {item.variantName}</p>}
                     <p className="cart-item-brand">{item.brand}</p>
                     <p className="cart-item-price">{formatPrice(item.price)}</p>
                   </div>
@@ -57,7 +59,7 @@ function Cart() {
                     <div className="quantity-control">
                       <button
                         onClick={() =>
-                          updateQuantity(item._id, item.quantity - 1)
+                          updateQuantity(cartKey(item), item.quantity - 1)
                         }
                       >
                         −
@@ -65,7 +67,7 @@ function Cart() {
                       <span>{item.quantity}</span>
                       <button
                         onClick={() =>
-                          updateQuantity(item._id, item.quantity + 1)
+                          updateQuantity(cartKey(item), item.quantity + 1)
                         }
                       >
                         +
@@ -76,7 +78,7 @@ function Cart() {
                     </p>
                     <button
                       className="btn-remove"
-                      onClick={() => removeFromCart(item._id)}
+                      onClick={() => removeFromCart(cartKey(item))}
                     >
                       🗑️ Remove
                     </button>

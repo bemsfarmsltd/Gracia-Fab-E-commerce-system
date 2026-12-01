@@ -4,10 +4,14 @@ import WishlistButton from "./WishlistButton";
 import "./ProductCard.css";
 import { useToast } from "../hooks/useToast";
 import { isOutOfStock } from "../utils/stock";
+import { useChooseColour } from "../hooks/useChooseColour";
+import ColourSwatches from "./ColourSwatches";
+import { cardPrice } from "../utils/colours";
 
 function ProductCard({ product }) {
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
 
   const formatPrice = (price) =>
     new Intl.NumberFormat("en-NG", {
@@ -48,13 +52,15 @@ function ProductCard({ product }) {
         <Link to={`/products/${product._id}`}>
           <h3 className="product-name">{product.name}</h3>
         </Link>
+        <ColourSwatches product={product} />
         <div className="product-bottom">
-          <span className="product-price">{formatPrice(product?.price)}</span>
+          <span className="product-price">{cardPrice(product, formatPrice)}</span>
           <button
             className="btn-add-to-cart"
             disabled={outOfStock}
             aria-label={outOfStock ? "Sold out" : "Add to cart"}
             onClick={() => {
+              if (chooseColour(product)) return;
               addToCart(product);
               addToast(`Added ${product.name} to cart 🛒`, "success");
             }}

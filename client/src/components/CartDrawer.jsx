@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../hooks/useCart";
 import "./CartDrawer.css";
+import { cartKey } from "../utils/colours";
 
 function CartDrawer({ isOpen, onClose }) {
   const { cartItems, removeFromCart, updateQuantity, cartTotal } = useCart();
@@ -120,7 +121,7 @@ function CartDrawer({ isOpen, onClose }) {
           ) : (
             <div className="drawer-items-list">
               {cartItems.map((item) => (
-                <div key={item._id} className="drawer-item">
+                <div key={cartKey(item)} className="drawer-item">
                   <img
                     src={item.image || "/product-placeholder.svg"}
                     alt={item.name}
@@ -132,13 +133,14 @@ function CartDrawer({ isOpen, onClose }) {
                   />
                   <div className="drawer-item-info">
                     <p className="drawer-item-name">{item.name}</p>
+                    {item.variantName && <p className="drawer-item-colour">Colour: {item.variantName}</p>}
                     <p className="drawer-item-price">
                       {formatPrice(item.price)}
                     </p>
                     <div className="drawer-qty">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item._id, item.quantity - 1)}
+                        onClick={() => updateQuantity(cartKey(item), item.quantity - 1)}
                         aria-label="Decrease quantity"
                       >
                         −
@@ -146,7 +148,7 @@ function CartDrawer({ isOpen, onClose }) {
                       <span>{item.quantity}</span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item._id, item.quantity + 1)}
+                        onClick={() => updateQuantity(cartKey(item), item.quantity + 1)}
                         aria-label="Increase quantity"
                       >
                         +
@@ -156,8 +158,8 @@ function CartDrawer({ isOpen, onClose }) {
                   <button
                     type="button"
                     className="drawer-remove"
-                    onClick={() => removeFromCart(item._id)}
-                    aria-label={`Remove ${item.name} from bag`}
+                    onClick={() => removeFromCart(cartKey(item))}
+                    aria-label={`Remove ${item.name}${item.variantName ? ` in ${item.variantName}` : ""} from bag`}
                     title="Remove item"
                   >
                     🗑

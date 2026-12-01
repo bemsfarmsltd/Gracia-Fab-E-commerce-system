@@ -146,19 +146,29 @@ function Delivery({ suppliers, products, onDone }) {
   const [supplierId, setSupplierId] = useState("");
   const [invoiceRef, setInvoiceRef] = useState("");
   const [q, setQ] = useState("");
-  const [lines, setLines] = useState([]); // { product, quantity, unitCost }
+  const [lines, setLines] = useState([]); // { key, product, variant, quantity, unitCost }
   const [busy, setBusy] = useState(false);
-  const matches = q.trim() ? products.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()) && !lines.some((l) => l.product._id === p._id)).slice(0, 10) : [];
+  // A product, or each of its colours: a delivery says which colour came in.
+  const matches = q.trim()
+    ? products
+        .filter((p) => p.name.toLowerCase().includes(q.toLowerCase()) || (p.variants || []).some((v) => v.name.toLowerCase().includes(q.toLowerCase())))
+        .flatMap((p) => (p.variants?.length
+          ? p.variants.map((v) => ({ key: `${p._id}:${v._id}`, product: p, variant: v }))
+          : [{ key: String(p._id), product: p, variant: null }]))
+        .filter((m) => !lines.some((l) => l.key === m.key))
+        .slice(0, 12)
+    : [];
+  const lineName = (l) => (l.variant ? `${l.product.name} (${l.variant.name})` : l.product.name);
   const total = lines.reduce((t, l) => t + (parseInt(l.quantity, 10) || 0) * (parseInt(l.unitCost, 10) || 0), 0);
   const valid = supplierId && lines.length && lines.every((l) => parseInt(l.quantity, 10) > 0 && /^\d+$/.test(String(l.unitCost)));
-  const set = (id, patch) => setLines((ls) => ls.map((l) => (l.product._id === id ? { ...l, ...patch } : l)));
+  const set = (key, patch) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   const save = async () => {
     setBusy(true);
     try {
       const purchase = await onDone({
         supplierId, ...(invoiceRef.trim() ? { invoiceRef: invoiceRef.trim() } : {}),
-        items: lines.map((l) => ({ productId: l.product._id, quantity: parseInt(l.quantity, 10), unitCost: parseInt(l.unitCost, 10) })),
+        items: lines.map((l) => ({ productId: l.product._id, ...(l.variant ? { variantId: l.variant._id } : {}), quantity: parseInt(l.quantity, 10), unitCost: parseInt(l.unitCost, 10) })),
       });
       if (purchase) { setLines([]); setInvoiceRef(""); }
     } finally {
@@ -186,10 +196,10 @@ function Delivery({ suppliers, products, onDone }) {
       <input className="costs-search" type="search" placeholder="Add a product from this delivery" aria-label="Add a product" value={q} onChange={(e) => setQ(e.target.value)} />
       {matches.length > 0 && (
         <ul className="delivery-matches">
-          {matches.map((p) => (
-            <li key={p._id}>
-              <button type="button" onClick={() => { setLines((ls) => [...ls, { product: p, quantity: "", unitCost: p.lastCost ?? "" }]); setQ(""); }}>
-                {p.name}
+          {matches.map((m) => (
+            <li key={m.key}>
+              <button type="button" onClick={() => { setLines((ls) => [...ls, { ...m, quantity: "", unitCost: m.product.lastCost ?? "" }]); setQ(""); }}>
+                {lineName(m)}
               </button>
             </li>
           ))}
@@ -201,12 +211,12 @@ function Delivery({ suppliers, products, onDone }) {
             <thead><tr><th>Product</th><th>Quantity</th><th>Cost per unit (₦)</th><th>Line total</th><th aria-label="Remove"></th></tr></thead>
             <tbody>
               {lines.map((l) => (
-                <tr key={l.product._id}>
-                  <td className="costs-cell-name" data-label="Product"><span className="costs-prod-name">{l.product.name}</span></td>
-                  <td data-label="Quantity"><input className="costs-input costs-small" inputMode="numeric" aria-label={`Quantity of ${l.product.name}`} value={l.quantity} onChange={(e) => set(l.product._id, { quantity: e.target.value.replace(/\D/g, "") })} /></td>
-                  <td data-label="Cost per unit (₦)"><input className="costs-input" inputMode="numeric" aria-label={`Unit cost of ${l.product.name}`} value={l.unitCost} onChange={(e) => set(l.product._id, { unitCost: e.target.value.replace(/\D/g, "") })} /></td>
+                <tr key={l.key}>
+                  <td className="costs-cell-name" data-label="Product"><span className="costs-prod-name">{lineName(l)}</span></td>
+                  <td data-label="Quantity"><input className="costs-input costs-small" inputMode="numeric" aria-label={`Quantity of ${lineName(l)}`} value={l.quantity} onChange={(e) => set(l.key, { quantity: e.target.value.replace(/\D/g, "") })} /></td>
+                  <td data-label="Cost per unit (₦)"><input className="costs-input" inputMode="numeric" aria-label={`Unit cost of ${lineName(l)}`} value={l.unitCost} onChange={(e) => set(l.key, { unitCost: e.target.value.replace(/\D/g, "") })} /></td>
                   <td data-label="Line total"><span className="costs-line-total">{naira((parseInt(l.quantity, 10) || 0) * (parseInt(l.unitCost, 10) || 0))}</span></td>
-                  <td data-label="Action"><button type="button" className="costs-remove-link" onClick={() => setLines((ls) => ls.filter((x) => x.product._id !== l.product._id))}>Remove</button></td>
+                  <td data-label="Action"><button type="button" className="costs-remove-link" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove</button></td>
                 </tr>
               ))}
             </tbody>

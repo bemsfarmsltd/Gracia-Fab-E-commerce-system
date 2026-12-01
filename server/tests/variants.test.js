@@ -102,6 +102,19 @@ describe("the owner adds and edits colours", async () => {
     expect(res.body.variants[2].swatch).toBeUndefined();
   });
 
+  it("a colour left at the product's price (null or empty) has no price of its own, so it never sells for 0", async () => {
+    const h = await ownerHeaders();
+    const res = await request(app).post("/api/admin/products").set(h).send({
+      ...base,
+      variants: [{ name: "Black", price: null }, { name: "Brown", price: "" }, { name: "Blonde", price: 0 }],
+    }).expect(201);
+    expect(res.body.variants.map((v) => v.price)).toEqual([undefined, undefined, 0]);
+    const edited = await request(app).put(`/api/admin/products/${res.body._id}`).set(h).send({
+      variants: res.body.variants.map((v) => ({ _id: v._id, name: v.name, price: null })),
+    }).expect(200);
+    expect(edited.body.variants.map((v) => v.price)).toEqual([undefined, undefined, undefined]);
+  });
+
   it("renames, re-orders, adds and removes colours without losing stock history", async () => {
     const h = await ownerHeaders();
     const made = (await request(app).post("/api/admin/products").set(h).send({ ...base, variants: [{ name: "Black" }, { name: "Brown" }] })).body;
@@ -209,7 +222,9 @@ describe("selling and counting colours", async () => {
     const take = (await request(app).post("/api/admin/stocktakes").set(auth(md)).send({ name: "Wigs" }).expect(201)).body;
     // The product's own code isn't enough; the colour's label is.
     await request(app).post(`/api/admin/stocktakes/${take._id}/scan`).set(auth(md)).send({ code: "GF-000777-1" }).expect(200);
-    await request(app).post(`/api/admin/stocktakes/${take._id}/scan`).set(auth(md)).send({ code: "gf000777-1" }).expect(200);
+    const second = await request(app).post(`/api/admin/stocktakes/${take._id}/scan`).set(auth(md)).send({ code: "gf000777-1" }).expect(200);
+    // The reply names the colour and its own running count.
+    expect(second.body).toMatchObject({ product: { variantName: "Black" }, counted: 2 });
     await request(app).put(`/api/admin/stocktakes/${take._id}/lines/${p._id}?variant=${p.variants[1]._id}`).set(auth(md)).send({ counted: 5 }).expect(200);
     const cur = (await request(app).get(`/api/admin/stocktakes/${take._id}`).set(auth(md))).body;
     const lines = cur.preview?.lines || cur.lines;

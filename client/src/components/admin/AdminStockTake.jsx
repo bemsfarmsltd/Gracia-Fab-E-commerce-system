@@ -15,6 +15,10 @@ async function api(path, options = {}) {
 }
 const when = (iso) => new Date(iso).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
+// Products in colours are counted per colour: a line is (product, colour).
+const lineKey = (l) => `${l.product}:${l.variant || ""}`;
+const lineName = (l) => (l.variantName ? `${l.name} (${l.variantName})` : l.name);
+const variantQuery = (variant) => (variant ? `?variant=${variant}` : "");
 
 function DiffPill({ difference }) {
   const tone = difference < 0 ? "minus" : difference > 0 ? "plus" : "match";
@@ -54,9 +58,9 @@ function Report({ take, onBack }) {
         {rows.length > 0 && (
           <ul className="stocktake-lines">
             {rows.map((r) => (
-              <li className="stocktake-line-row" key={String(r.product)}>
+              <li className="stocktake-line-row" key={lineKey(r)}>
                 <div className="stocktake-line-main">
-                  <span className="stocktake-line-name">{r.name}</span>
+                  <span className="stocktake-line-name">{lineName(r)}</span>
                   <span className="stocktake-muted">
                     Counted {r.counted ?? "not counted"} · System {r.systemAtCount} · Now {r.stockAfter ?? "?"}
                   </span>
@@ -110,11 +114,17 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
   useEffect(() => { load(); }, [load]);
 
   const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(), [products]);
-  const counted = useMemo(() => new Map((take?.lines || []).map((l) => [String(l.product), l])), [take]);
+  const counted = useMemo(() => new Map((take?.lines || []).map((l) => [lineKey(l), l])), [take]);
+  // Found by name: a product, or each of its colours.
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return products.filter((p) => (!take?.category || p.category === take.category) && (p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q))).slice(0, 12);
+    return products
+      .filter((p) => (!take?.category || p.category === take.category) && (p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q) || (p.variants || []).some((v) => v.name.toLowerCase().includes(q) || (v.sku || "").toLowerCase().includes(q))))
+      .flatMap((p) => (p.variants?.length
+        ? p.variants.map((v) => ({ product: String(p._id), variant: String(v._id), name: p.name, variantName: v.name }))
+        : [{ product: String(p._id), variant: null, name: p.name }]))
+      .slice(0, 16);
   }, [products, search, take]);
 
   const refresh = async () => setTake(await api("/api/admin/stocktakes/current"));
@@ -133,7 +143,7 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
     if (!take || !String(value).trim()) return;
     try {
       const r = await api(`/api/admin/stocktakes/${take._id}/scan`, { method: "POST", body: JSON.stringify({ code: String(value).trim() }) });
-      setLastScan(`${r.product.name}: ${r.counted} counted`);
+      setLastScan(`${r.product.name}${r.product.variantName ? ` (${r.product.variantName})` : ""}: ${r.counted} counted`);
       setScanTick((n) => n + 1);
       setAdminError?.("");
       refresh();
@@ -144,16 +154,16 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
     }
   }, [take]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const changeLine = async (productId, body) => {
+  const changeLine = async (productId, body, variant) => {
     try {
-      setTake(await api(`/api/admin/stocktakes/${take._id}/lines/${productId}`, { method: "PUT", body: JSON.stringify(body) }));
+      setTake(await api(`/api/admin/stocktakes/${take._id}/lines/${productId}${variantQuery(variant)}`, { method: "PUT", body: JSON.stringify(body) }));
     } catch (err) {
       setAdminError?.(err.message);
     }
   };
-  const removeLine = async (productId) => {
+  const removeLine = async (productId, variant) => {
     try {
-      setTake(await api(`/api/admin/stocktakes/${take._id}/lines/${productId}`, { method: "DELETE" }));
+      setTake(await api(`/api/admin/stocktakes/${take._id}/lines/${productId}${variantQuery(variant)}`, { method: "DELETE" }));
     } catch (err) {
       setAdminError?.(err.message);
     }
@@ -272,12 +282,12 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
 
         {matches.length > 0 && (
           <ul className="stocktake-matches">
-            {matches.map((p) => (
-              <li key={p._id}>
-                <button type="button" onClick={() => { changeLine(p._id, { by: 1 }); setSearch(""); }}>
-                  <span className="stocktake-match-name">{p.name}</span>
+            {matches.map((m) => (
+              <li key={lineKey(m)}>
+                <button type="button" onClick={() => { changeLine(m.product, { by: 1 }, m.variant); setSearch(""); }}>
+                  <span className="stocktake-match-name">{lineName(m)}</span>
                   <span className="stocktake-match-add">
-                    +1{counted.get(String(p._id)) ? ` (now ${counted.get(String(p._id)).counted})` : ""}
+                    +1{counted.get(lineKey(m)) ? ` (now ${counted.get(lineKey(m)).counted})` : ""}
                   </span>
                 </button>
               </li>
@@ -296,9 +306,9 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
         ) : (
           <ul className="stocktake-lines">
             {take.lines.map((l) => (
-              <li className="stocktake-line-row" key={String(l.product)}>
+              <li className="stocktake-line-row" key={lineKey(l)}>
                 <div className="stocktake-line-main">
-                  <span className="stocktake-line-name">{l.name}</span>
+                  <span className="stocktake-line-name">{lineName(l)}</span>
                   <div className="stocktake-line-meta">
                     <span className="stocktake-muted">System said {l.systemAtCount}</span>
                     <DiffPill difference={l.difference} />
@@ -307,14 +317,14 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
 
                 <div className="stocktake-line-controls">
                   <span className="stocktake-qty">
-                    <button type="button" aria-label={`One less ${l.name}`} onClick={() => changeLine(l.product, { by: -1 })}>−</button>
+                    <button type="button" aria-label={`One less ${lineName(l)}`} onClick={() => changeLine(l.product, { by: -1 }, l.variant)}>−</button>
                     <input
-                      type="number" min="0" inputMode="numeric" aria-label={`Counted ${l.name}`} defaultValue={l.counted} key={`${l.product}-${l.counted}`}
-                      onBlur={(e) => { const n = parseInt(e.target.value, 10); if (Number.isInteger(n) && n >= 0 && n !== l.counted) changeLine(l.product, { counted: n }); }}
+                      type="number" min="0" inputMode="numeric" aria-label={`Counted ${lineName(l)}`} defaultValue={l.counted} key={`${lineKey(l)}-${l.counted}`}
+                      onBlur={(e) => { const n = parseInt(e.target.value, 10); if (Number.isInteger(n) && n >= 0 && n !== l.counted) changeLine(l.product, { counted: n }, l.variant); }}
                     />
-                    <button type="button" aria-label={`One more ${l.name}`} onClick={() => changeLine(l.product, { by: 1 })}>+</button>
+                    <button type="button" aria-label={`One more ${lineName(l)}`} onClick={() => changeLine(l.product, { by: 1 }, l.variant)}>+</button>
                   </span>
-                  <button type="button" className="stocktake-remove-btn" onClick={() => removeLine(l.product)}>Remove</button>
+                  <button type="button" className="stocktake-remove-btn" onClick={() => removeLine(l.product, l.variant)}>Remove</button>
                 </div>
               </li>
             ))}
@@ -324,7 +334,7 @@ export default function AdminStockTake({ user, setAdminError, setAdminNotice }) 
         {take.uncounted.length > 0 && (
           <details className="stocktake-uncounted">
             <summary>{take.uncounted.length} product(s) not counted yet ({t.uncountedUnits} units on the system)</summary>
-            <ul>{take.uncounted.map((u) => <li key={String(u.product)}>{u.name}: {u.stock} on the system</li>)}</ul>
+            <ul>{take.uncounted.map((u) => <li key={lineKey(u)}>{lineName(u)}: {u.stock} on the system</li>)}</ul>
           </details>
         )}
       </section>

@@ -12,6 +12,8 @@ import API_URL from "../config";
 import { isOutOfStock, stockLabel } from "../utils/stock";
 import { buildRecommendRequest, fetchMatches } from "../utils/recommend";
 import "../styles/Recommend.css";
+import { useChooseColour } from "../hooks/useChooseColour";
+import { hasColours } from "../utils/colours";
 
 const PLACEHOLDER = "/product-placeholder.svg";
 
@@ -43,6 +45,7 @@ const CLIMATE_CONCERNS = [
 function Recommend({ onCartOpen, initialStep = 1 }) {
   const { addToCart } = useCart();
   const { addToast } = useToast();
+  const chooseColour = useChooseColour();
   const beautyContext = useBeautyProfile() || {};
   const profile = beautyContext.profile || {};
   const updateProfile = beautyContext.updateProfile || (() => {});
@@ -159,6 +162,7 @@ function Recommend({ onCartOpen, initialStep = 1 }) {
 
   const handleAddToCart = (product) => {
     if (!product || isOutOfStock(product)) return;
+    if (chooseColour(product)) return;
     addToCart({
       _id: product._id,
       name: product.name,
@@ -169,7 +173,9 @@ function Recommend({ onCartOpen, initialStep = 1 }) {
     if (onCartOpen) onCartOpen();
   };
 
-  const buyableMatches = (matches || []).filter((p) => !isOutOfStock(p));
+  // Products in colours are left out of "add them all": each needs a colour chosen.
+  const colourMatches = (matches || []).filter((p) => !isOutOfStock(p) && hasColours(p));
+  const buyableMatches = (matches || []).filter((p) => !isOutOfStock(p) && !hasColours(p));
   const handleAddEntireRoutine = () => {
     if (buyableMatches.length === 0) return;
     buyableMatches.forEach((item) => {
@@ -182,7 +188,7 @@ function Recommend({ onCartOpen, initialStep = 1 }) {
     });
     const total = buyableMatches.reduce((acc, c) => acc + (c.price || 0), 0);
     addToast(
-      `Added ${buyableMatches.length} matched product${buyableMatches.length === 1 ? "" : "s"} (₦${total.toLocaleString()}) to your bag`,
+      `Added ${buyableMatches.length} matched product${buyableMatches.length === 1 ? "" : "s"} (₦${total.toLocaleString()}) to your bag${colourMatches.length ? `. Choose a colour for ${colourMatches.map((p) => p.name).join(", ")} on its page.` : ""}`,
       "cart"
     );
     if (onCartOpen) onCartOpen();

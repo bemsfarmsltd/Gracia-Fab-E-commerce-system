@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { CartContext } from "../hooks/useCart";
+import { cartKey, needsColour } from "../utils/colours";
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState(() => {
@@ -13,36 +14,47 @@ export function CartProvider({ children }) {
     localStorage.setItem("cart", JSON.stringify(cartItems));
   }, [cartItems]);
 
-  // Add item to cart (supports optional quantity)
-  const addToCart = (product, qty = 1) => {
+  // Add item to cart (supports optional quantity). For a product that comes
+  // in colours, pass the chosen colour: each colour is its own line, with
+  // its own price and photo. Returns false (adds nothing) if a colour is
+  // needed and wasn't given, so the caller can send them to choose one.
+  const addToCart = (product, qty = 1, variant = null) => {
+    if (needsColour(product) && !variant) return false;
     const amount = typeof qty === "number" && qty > 0 ? qty : 1;
+    const line = variant
+      ? {
+          ...product,
+          variantId: variant._id,
+          variantName: variant.name,
+          price: variant.price ?? product.price,
+          image: variant.image || product.image,
+        }
+      : product;
+    const key = cartKey(line);
     setCartItems((prev) => {
-      const exists = prev.find((item) => item._id === product._id);
+      const exists = prev.find((item) => cartKey(item) === key);
       if (exists) {
         // If already in cart, increase quantity by amount
         return prev.map((item) =>
-          item._id === product._id
-            ? { ...item, quantity: item.quantity + amount }
-            : item,
+          cartKey(item) === key ? { ...item, quantity: item.quantity + amount } : item,
         );
       }
       // Add new item with specified quantity
-      return [...prev, { ...product, quantity: amount }];
+      return [...prev, { ...line, cartKey: key, quantity: amount }];
     });
+    return true;
   };
 
-  // Remove item from cart
-  const removeFromCart = (productId) => {
-    setCartItems((prev) => prev.filter((item) => item._id !== productId));
+  // Remove a line (its cartKey; older saved carts use the product id).
+  const removeFromCart = (key) => {
+    setCartItems((prev) => prev.filter((item) => cartKey(item) !== key));
   };
 
-  // Update quantity
-  const updateQuantity = (productId, quantity) => {
-    if (quantity < 1) return removeFromCart(productId);
+  // Update a line's quantity.
+  const updateQuantity = (key, quantity) => {
+    if (quantity < 1) return removeFromCart(key);
     setCartItems((prev) =>
-      prev.map((item) =>
-        item._id === productId ? { ...item, quantity } : item,
-      ),
+      prev.map((item) => (cartKey(item) === key ? { ...item, quantity } : item)),
     );
   };
 

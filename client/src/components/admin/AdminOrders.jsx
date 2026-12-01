@@ -415,7 +415,7 @@ export default function AdminOrders({
                     </td>
 
                     {/* Items */}
-                    <td className="cell-items" title={order.orderItems?.map((i) => `${i.name} (x${i.quantity})`).join(", ")}>
+                    <td className="cell-items" title={order.orderItems?.map((i) => `${i.name}${i.variantName ? ` (${i.variantName})` : ""} (x${i.quantity})`).join(", ")}>
                       {itemsSummary}
                     </td>
 
@@ -630,7 +630,7 @@ export default function AdminOrders({
                         <img src={item.image} alt={item.name} className="modal-item-img" />
                       )}
                       <div className="modal-item-meta">
-                        <span className="modal-item-name">{item.name}</span>
+                        <span className="modal-item-name">{item.name}{item.variantName ? ` (${item.variantName})` : ""}</span>
                         <span className="modal-item-sub">
                           Qty: {item.quantity} × {formatPrice(item.price)}
                         </span>

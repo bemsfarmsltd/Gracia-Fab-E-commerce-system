@@ -94,3 +94,27 @@ describe("CartContext", () => {
     expect(JSON.parse(localStorage.getItem("cart"))).toEqual([]);
   });
 });
+
+describe("CartContext with colours", () => {
+  beforeEach(() => localStorage.clear());
+  const wig = { _id: "w1", name: "Wig", price: 60000, image: "/wig.jpg", variants: [{ _id: "c1", name: "Black", stock: 3 }, { _id: "c2", name: "Brown", stock: 3, price: 65000, image: "/brown.jpg" }] };
+
+  it("needs a colour, and keeps each colour on its own line at its own price", () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    let added;
+    act(() => { added = result.current.addToCart(wig); });
+    expect(added).toBe(false);
+    expect(result.current.cartItems).toHaveLength(0);
+
+    act(() => {
+      result.current.addToCart(wig, 1, wig.variants[0]);
+      result.current.addToCart(wig, 2, wig.variants[1]);
+    });
+    expect(result.current.cartItems.map((i) => [i.variantName, i.quantity, i.price])).toEqual([["Black", 1, 60000], ["Brown", 2, 65000]]);
+    expect(result.current.cartItems[1].image).toBe("/brown.jpg");
+    expect(result.current.cartTotal).toBe(190000);
+
+    act(() => result.current.removeFromCart("w1:c1"));
+    expect(result.current.cartItems.map((i) => i.variantName)).toEqual(["Brown"]);
+  });
+});

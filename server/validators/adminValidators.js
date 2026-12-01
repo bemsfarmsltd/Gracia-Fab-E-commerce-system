@@ -32,7 +32,7 @@ export const createProductSchema = z.object({
         name: z.string().trim().min(1, "Give every colour a name").max(40),
         swatch: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Pick a swatch colour").optional().or(z.literal("")),
         image: z.string().trim().max(500).optional().or(z.literal("")),
-        price: z.union([z.coerce.number().nonnegative("A colour's price can't be negative"), z.literal(""), z.null()]).optional(),
+        price: z.union([z.null(), z.literal(""), z.coerce.number().nonnegative("A colour's price can't be negative")]).optional(),
       }),
     )
     .max(30, "Up to 30 colours")

@@ -1,0 +1,20 @@
+.colour-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 4px 0;
+}
+.colour-swatches-dots { display: inline-flex; }
+.colour-swatches-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  background: var(--surface-3);
+  margin-left: -4px;
+}
+.colour-swatches-dot:first-child { margin-left: 0; }
+.colour-swatches-dot.is-out { opacity: 0.4; }

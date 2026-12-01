@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import API_URL from "../config";
-import { buildInventoryCsv, readInventoryCsv } from "../utils/inventoryCsv";
+import { buildInventoryCsv, readInventoryCsv, stockRows, stockUpdate } from "../utils/inventoryCsv";
 import { LOW_STOCK } from "../utils/stock";
 import "./InventoryPanel.css";
 
@@ -36,7 +36,7 @@ function InventoryPanel({ onShowHistory }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [edits, setEdits] = useState({}); // productId -> string as typed
+  const [edits, setEdits] = useState({}); // row id (product, or product:colour) -> string as typed
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -66,12 +66,14 @@ function InventoryPanel({ onShowHistory }) {
     loadProducts();
   }, [loadProducts]);
 
-  const outOfStockCount = products.filter((p) => !(p.stock > 0)).length;
-  const lowStock = products.filter(isLow).sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name));
+  // One row per product, or per colour for products in colours.
+  const rows = useMemo(() => stockRows(products), [products]);
+  const outOfStockCount = rows.filter((p) => !(p.stock > 0)).length;
+  const lowStock = rows.filter(isLow).sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name));
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products
+    return rows
       .filter((p) => matchesFilter(p, filter))
       .filter(
         (p) =>
@@ -80,17 +82,17 @@ function InventoryPanel({ onShowHistory }) {
           (p.brand || "").toLowerCase().includes(q),
       )
       .sort((a, b) =>
-        filter === "low" ? a.stock - b.stock || a.name.localeCompare(b.name) : a.name.localeCompare(b.name),
+        filter === "low" ? a.stock - b.stock || a.name.localeCompare(b.name) : a.product.name.localeCompare(b.product.name), // colours stay in the order the owner set
       );
-  }, [products, filter, query]);
+  }, [rows, filter, query]);
 
   // Rows whose typed value is a valid whole number different from the saved one.
   const pending = Object.entries(edits)
     .filter(([id, value]) => {
-      const product = products.find((p) => p._id === id);
-      return product && /^\d+$/.test(value) && Number(value) !== product.stock;
+      const row = rows.find((p) => p._id === id);
+      return row && /^\d+$/.test(value) && Number(value) !== row.stock;
     })
-    .map(([id, value]) => ({ id, stock: Number(value) }));
+    .map(([id, value]) => stockUpdate(rows.find((p) => p._id === id), Number(value)));
   const invalidEdits = Object.values(edits).filter(
     (v) => v !== "" && !/^\d+$/.test(v),
   ).length;
@@ -108,7 +110,7 @@ function InventoryPanel({ onShowHistory }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Couldn't save stock");
       setNotice(
-        `Saved stock for ${data.updated} product${data.updated === 1 ? "" : "s"}.` +
+        `Saved ${data.updated} stock count${data.updated === 1 ? "" : "s"}.` +
           (data.notFound?.length
             ? ` ${data.notFound.length} row(s) no longer match a product and were skipped.`
             : ""),
@@ -159,7 +161,8 @@ function InventoryPanel({ onShowHistory }) {
         <div>
           <h2>Inventory</h2>
           <p>
-            {products.length} products ·{" "}
+            {products.length} products
+            {rows.length !== products.length && ` (${rows.length} rows, counting each colour)`} ·{" "}
             <strong>{outOfStockCount} out of stock</strong>
             {lowStock.length > 0 && (
               <>
@@ -304,10 +307,11 @@ function InventoryPanel({ onShowHistory }) {
             return (
               <tr key={product._id} className={dirty ? "is-dirty" : ""}>
                 <td className="product-name-cell">
-                  <p>{product.name}</p>
+                  <p>{product.colour ? product.product.name : product.name}</p>
+                  {product.colour && <span className="inventory-colour">Colour: {product.colour}</span>}
                   {product.brand && <span>{product.brand}</span>}
                   {onShowHistory && (
-                    <button type="button" className="inventory-history-link" onClick={() => onShowHistory(product)} aria-label={`Stock history of ${product.name}`}>
+                    <button type="button" className="inventory-history-link" onClick={() => onShowHistory(product.product)} aria-label={`Stock history of ${product.name}`}>
                       History
                     </button>
                   )}

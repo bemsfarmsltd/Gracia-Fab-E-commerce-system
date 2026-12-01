@@ -82,7 +82,7 @@ export default function AdminOrderBoard({
       const customerPhone = (order.shippingAddress?.phone || order.user?.phone || "").toLowerCase();
       const city = (order.shippingAddress?.city || "").toLowerCase();
       const state = (order.shippingAddress?.state || "").toLowerCase();
-      const itemNames = (order.orderItems || []).map((i) => i.name.toLowerCase()).join(" ");
+      const itemNames = (order.orderItems || []).map((i) => `${i.name} ${i.variantName || ""}`.toLowerCase()).join(" ");
 
       return (
         shortId.includes(q) ||
@@ -429,7 +429,7 @@ export default function AdminOrderBoard({
                               {(order.orderItems || []).slice(0, 2).map((item, idx) => (
                                 <li key={idx} className="kanban-item-preview-line">
                                   <span className="item-qty">{item.qty}×</span>{" "}
-                                  <span className="item-name">{item.name}</span>
+                                  <span className="item-name">{item.name}{item.variantName ? ` (${item.variantName})` : ""}</span>
                                 </li>
                               ))}
                               {(order.orderItems || []).length > 2 && (

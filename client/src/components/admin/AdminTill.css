@@ -1018,3 +1018,35 @@
   background: var(--surface); color: var(--text); font: inherit;
 }
 .till-points-line { display: flex; justify-content: space-between; margin: 0.5rem 0 0; font-size: 0.88rem; font-weight: 600; color: var(--success); }
+
+
+/* Colours of a product (wig in Black, Brown, Blonde…): chosen under its tile */
+.till-colour-count { font-weight: 500; color: var(--text-muted); font-size: 0.85em; }
+.till-colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  margin-top: 4px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.till-colour {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.till-colour.is-in-cart { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.till-colour:disabled { opacity: 0.45; cursor: not-allowed; }
+.till-colour-dot { grid-row: span 2; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border); }
+.till-colour-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.till-colour-meta { font-size: 0.78rem; color: var(--text-muted); }

@@ -163,7 +163,7 @@ export const emailTemplates = {
                 (item) => `
               <tr>
                 <td style="padding: 12px 0; font-family: Arial, sans-serif; font-size: 14px; color: #241310; border-bottom: 1px solid #F0E2D0; line-height: 1.4;">
-                  ${escapeHtml(item.name)} × ${item.quantity}
+                  ${escapeHtml(item.name)}${item.variantName ? ` (${escapeHtml(item.variantName)})` : ""} × ${item.quantity}
                 </td>
                 <td align="right" style="padding: 12px 0; font-family: Arial, sans-serif; font-size: 14px; font-weight: 600; color: #241310; border-bottom: 1px solid #F0E2D0; white-space: nowrap;">
                   ₦${(item.price * item.quantity).toLocaleString()}

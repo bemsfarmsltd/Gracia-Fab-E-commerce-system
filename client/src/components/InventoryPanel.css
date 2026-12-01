@@ -213,3 +213,5 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.inventory-colour { display: block; font-size: 0.8rem; color: var(--text-muted); }

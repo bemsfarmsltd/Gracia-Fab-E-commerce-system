@@ -8,6 +8,7 @@ import SEO from "../components/SEO";
 import "../styles/Checkout.css";
 import API_URL from "../config";
 import { loadMonnify } from "../utils/loadScript";
+import { cartKey } from "../utils/colours";
 
 function Checkout({ onCartOpen }) {
   const { cartItems, cartTotal, clearCart } = useCart();
@@ -139,6 +140,7 @@ function Checkout({ onCartOpen }) {
           image: item.image,
           price: item.price,
           product: item._id,
+          ...(item.variantId ? { variant: item.variantId } : {}),
         })),
         deliveryAddress: formData,
         ...(appliedVoucher ? { voucherCode: appliedVoucher.code } : {}),
@@ -493,7 +495,7 @@ function Checkout({ onCartOpen }) {
             <h2>Order Summary</h2>
             <div className="checkout-items">
               {cartItems.map((item) => (
-                <div key={item._id} className="checkout-item">
+                <div key={cartKey(item)} className="checkout-item">
                   <img
                     src={item.image}
                     alt={item.name}
@@ -505,6 +507,7 @@ function Checkout({ onCartOpen }) {
                   />
                   <div className="checkout-item-info">
                     <p className="checkout-item-name">{item.name}</p>
+                    {item.variantName && <p className="checkout-item-qty">Colour: {item.variantName}</p>}
                     <p className="checkout-item-qty">Qty: {item.quantity}</p>
                   </div>
                   <p className="checkout-item-price">

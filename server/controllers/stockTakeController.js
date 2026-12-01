@@ -70,8 +70,10 @@ export const postScan = async (req, res) => {
   try {
     if (!guardId(req, res)) return;
     const { take, product } = await scanIntoCount(req.params.id, req.body.code, req.user);
-    const line = take.lines.find((l) => String(l.product) === String(product._id));
-    res.json({ product: { _id: product._id, name: product.name }, counted: line?.counted ?? 0 });
+    // A colour's code counts that colour.
+    const variantId = product.variant?._id ? String(product.variant._id) : undefined;
+    const line = take.lines.find((l) => sameLine(l, product._id, variantId));
+    res.json({ product: { _id: product._id, name: product.name, ...(variantId ? { variant: variantId, variantName: product.variant.name } : {}) }, counted: line?.counted ?? 0 });
   } catch (error) {
     return fail(res, error, "postScan error");
   }

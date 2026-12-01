@@ -113,7 +113,7 @@ function MyOrders() {
                       src={item.image}
                       alt={item.name}
                       className="order-item-thumb"
-                      title={item.name}
+                      title={item.variantName ? `${item.name} (${item.variantName})` : item.name}
                     />
                   ))}
                   <span className="order-items-count">

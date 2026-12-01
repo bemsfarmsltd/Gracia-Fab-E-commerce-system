@@ -12,6 +12,7 @@ const view = (m) => ({
   _id: m._id,
   product: m.product,
   productName: m.productName,
+  variant: m.variant || null,
   variantName: m.variantName || null,
   variantBalanceAfter: m.variantBalanceAfter ?? null,
   change: m.change,
